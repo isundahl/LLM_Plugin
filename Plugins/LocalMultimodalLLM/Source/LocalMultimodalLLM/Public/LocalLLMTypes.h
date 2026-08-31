@@ -657,6 +657,22 @@ struct LOCALMULTIMODALLLM_API FLocalLLMSpeechToTextConfig
     bool IsEnabled() const { return !Provider.IsNone() && Provider != FName(TEXT("none")); }
 };
 
+/** A provider-neutral named voice. ReferencePath is used only by providers that clone from reference audio. */
+USTRUCT(BlueprintType)
+struct LOCALMULTIMODALLLM_API FLocalLLMTextToSpeechVoice
+{
+    GENERATED_BODY()
+
+    /** Stable ID stored on character sheets and supplied in speech requests. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Text To Speech") FString VoiceId;
+    /** Optional friendly editor label. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Text To Speech") FString DisplayName;
+    /** Reference WAV or provider-specific speaker artifact. Built-in voices may leave this empty. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Text To Speech") FString ReferencePath;
+    /** Empty inherits the component language. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Text To Speech") FString Language;
+};
+
 /** Provider-neutral text-to-speech configuration. Provider modules may ignore unsupported performance hints. */
 USTRUCT(BlueprintType)
 struct LOCALMULTIMODALLLM_API FLocalLLMTextToSpeechConfig
@@ -671,6 +687,13 @@ struct LOCALMULTIMODALLLM_API FLocalLLMTextToSpeechConfig
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Text To Speech") FString VoiceId;
     /** Optional provider-specific reference audio or speaker embedding artifact. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Text To Speech") FString SpeakerReferencePath;
+    /**
+     * Optional multi-character voice catalog. A request selects an entry by VoiceId without reloading the
+     * provider. The legacy VoiceId and SpeakerReferencePath fields above remain the default/fallback voice.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Text To Speech",
+        meta = (TitleProperty = "VoiceId"))
+    TArray<FLocalLLMTextToSpeechVoice> Voices;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Text To Speech") FString Language = TEXT("en");
     /** Zero preserves the provider's native output rate. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Text To Speech", meta = (ClampMin = "0")) int32 OutputSampleRate = 0;
@@ -734,6 +757,9 @@ struct LOCALMULTIMODALLLM_API FLocalLLMTextToSpeechRequest
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Text To Speech", meta = (MultiLine = true)) FString Text;
     /** Empty uses FLocalLLMTextToSpeechConfig::VoiceId. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Text To Speech") FString VoiceId;
+    /** Resolved internally from the configured voice catalog. Advanced callers may provide it directly. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Text To Speech", meta = (AdvancedDisplay))
+    FString SpeakerReferencePath;
     /** Empty uses FLocalLLMTextToSpeechConfig::Language. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Text To Speech") FString Language;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Text To Speech", meta = (ClampMin = "0.25", ClampMax = "4.0")) float SpeakingRate = 1.0f;

@@ -14,6 +14,26 @@
 #include "Sound/SoundWaveProcedural.h"
 #include "TimerManager.h"
 
+namespace
+{
+bool AreVoiceCatalogsEqual(const TArray<FLocalLLMTextToSpeechVoice>& A,
+    const TArray<FLocalLLMTextToSpeechVoice>& B)
+{
+    if (A.Num() != B.Num()) return false;
+    for (int32 Index = 0; Index < A.Num(); ++Index)
+    {
+        if (A[Index].VoiceId != B[Index].VoiceId ||
+            A[Index].DisplayName != B[Index].DisplayName ||
+            A[Index].ReferencePath != B[Index].ReferencePath ||
+            A[Index].Language != B[Index].Language)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+}
+
 struct ULocalLLMTextToSpeechComponent::FImpl
 {
     ~FImpl()
@@ -33,6 +53,7 @@ struct ULocalLLMTextToSpeechComponent::FImpl
             ActiveConfig.QualitySteps != Config.QualitySteps || ActiveConfig.Seed != Config.Seed ||
             ActiveConfig.SamplingTemperature != Config.SamplingTemperature ||
             ActiveConfig.SamplingTopK != Config.SamplingTopK ||
+            !AreVoiceCatalogsEqual(ActiveConfig.Voices, Config.Voices) ||
             !ActiveConfig.SpokenTextReplacements.OrderIndependentCompareEqual(Config.SpokenTextReplacements) ||
             ActiveConfig.MaxReferenceSeconds != Config.MaxReferenceSeconds ||
             ActiveConfig.MaxGeneratedSeconds != Config.MaxGeneratedSeconds;
@@ -52,23 +73,93 @@ struct ULocalLLMTextToSpeechComponent::FImpl
             return false;
         }
         ActiveConfig = Config;
-        bVoiceWarmed.Store(false);
+        {
+            FScopeLock VoiceLock(&VoiceStateMutex);
+            WarmedVoiceIds.Reset();
+        }
         bReady.Store(true);
         return true;
     }
 
+    bool IsVoiceWarmed(const FString& VoiceId)
+    {
+        FScopeLock Lock(&VoiceStateMutex);
+        return WarmedVoiceIds.Contains(VoiceId.ToLower());
+    }
+
+    void MarkVoiceWarmed(const FString& VoiceId)
+    {
+        FScopeLock Lock(&VoiceStateMutex);
+        WarmedVoiceIds.Add(VoiceId.ToLower());
+    }
+
     FCriticalSection BackendMutex;
+    FCriticalSection VoiceStateMutex;
     TUniquePtr<ILocalTextToSpeechBackend> Backend;
+    TSet<FString> WarmedVoiceIds;
     FLocalLLMTextToSpeechConfig ActiveConfig;
     TAtomic<bool> bCancelRequested{false};
     TAtomic<bool> bBusy{false};
     TAtomic<bool> bReady{false};
-    TAtomic<bool> bVoiceWarmed{false};
 };
 
 namespace
 {
 constexpr double PlaybackDrainGraceSeconds = 0.25;
+
+FString GetBundledPocketVoicePath(const FString& VoiceId)
+{
+    static const TSet<FString> BundledVoiceIds =
+    {
+        TEXT("pocket-caro-davy"),
+        TEXT("pocket-bill-boerst"),
+        TEXT("pocket-peter-yearsley"),
+        TEXT("pocket-stuart-bell")
+    };
+    const FString Normalized = VoiceId.ToLower();
+    return BundledVoiceIds.Contains(Normalized)
+        ? FString::Printf(TEXT("Plugin:/Content/LocalMultimodalLLM/Voices/%s.wav"), *Normalized)
+        : FString();
+}
+
+bool ResolveVoiceRequest(const FLocalLLMTextToSpeechConfig& Config,
+    FLocalLLMTextToSpeechRequest& Request, FString& OutError)
+{
+    Request.VoiceId.TrimStartAndEndInline();
+    Request.SpeakerReferencePath.TrimStartAndEndInline();
+    Request.Language.TrimStartAndEndInline();
+    if (Request.VoiceId.IsEmpty()) Request.VoiceId = Config.VoiceId;
+    if (Request.Language.IsEmpty()) Request.Language = Config.Language;
+
+    if (Request.SpeakerReferencePath.IsEmpty())
+    {
+        for (const FLocalLLMTextToSpeechVoice& Voice : Config.Voices)
+        {
+            if (!Voice.VoiceId.Equals(Request.VoiceId, ESearchCase::IgnoreCase)) continue;
+            Request.SpeakerReferencePath = Voice.ReferencePath;
+            if (!Voice.Language.IsEmpty()) Request.Language = Voice.Language;
+            break;
+        }
+    }
+    if (Request.SpeakerReferencePath.IsEmpty() &&
+        (Request.VoiceId.IsEmpty() || Request.VoiceId.Equals(Config.VoiceId, ESearchCase::IgnoreCase)))
+    {
+        Request.SpeakerReferencePath = Config.SpeakerReferencePath;
+    }
+    if (Request.SpeakerReferencePath.IsEmpty() &&
+        Config.Provider == FName(TEXT("pocket-tts")))
+    {
+        Request.SpeakerReferencePath = GetBundledPocketVoicePath(Request.VoiceId);
+    }
+    if (Config.Provider == FName(TEXT("pocket-tts")) && Request.SpeakerReferencePath.IsEmpty())
+    {
+        OutError = FString::Printf(
+            TEXT("Pocket TTS voice '%s' has no reference. Add it to Config.Voices or provide SpeakerReferencePath."),
+            *Request.VoiceId);
+        return false;
+    }
+    return true;
+}
 
 struct FSpeechDurationGuard
 {
@@ -312,12 +403,29 @@ FGuid ULocalLLMTextToSpeechComponent::InitializeTextToSpeech()
 
 bool ULocalLLMTextToSpeechComponent::PrewarmVoice(const FName CharacterId)
 {
+    return PrewarmVoiceById(Config.VoiceId, CharacterId);
+}
+
+bool ULocalLLMTextToSpeechComponent::PrewarmVoiceById(const FString& VoiceId, const FName CharacterId)
+{
     if (!Impl || !Config.IsEnabled() || !Config.bPrewarmVoiceWhenSelected) return false;
-    if (Impl->bVoiceWarmed.Load()) return true;
+    FLocalLLMTextToSpeechRequest Warmup;
+    Warmup.Text = TEXT("Ready.");
+    Warmup.VoiceId = VoiceId;
+    FString ResolveError;
+    if (!ResolveVoiceRequest(Config, Warmup, ResolveError))
+    {
+        BroadcastEvent(ELocalLLMEventType::Error, {}, {}, CharacterId,
+            FString::Printf(TEXT("Voice prewarm failed: %s"), *ResolveError));
+        return false;
+    }
+    const FString EffectiveVoice = Warmup.VoiceId;
+    if (Impl->IsVoiceWarmed(EffectiveVoice)) return true;
     if (Impl->bBusy.Load())
     {
         bPendingVoicePrewarm = true;
         PendingPrewarmCharacterId = CharacterId;
+        PendingPrewarmVoiceId = EffectiveVoice;
         return true;
     }
 
@@ -330,24 +438,22 @@ bool ULocalLLMTextToSpeechComponent::PrewarmVoice(const FName CharacterId)
     const FLocalLLMTextToSpeechConfig ConfigCopy = Config;
     const double PrewarmStartedAt = FPlatformTime::Seconds();
     Async(EAsyncExecution::ThreadPool,
-        [SharedImpl, WeakThis, ConfigCopy, RequestId, CharacterId, PrewarmStartedAt]()
+        [SharedImpl, WeakThis, ConfigCopy, Warmup = MoveTemp(Warmup), EffectiveVoice,
+            RequestId, CharacterId, PrewarmStartedAt]() mutable
     {
         FString Error;
         bool bSuccess = SharedImpl->EnsureLoaded(ConfigCopy, Error);
-        if (bSuccess && !SharedImpl->bVoiceWarmed.Load())
+        if (bSuccess && !SharedImpl->IsVoiceWarmed(EffectiveVoice))
         {
-            FLocalLLMTextToSpeechRequest Warmup;
-            Warmup.Text = TEXT("Ready.");
-            Warmup.VoiceId = ConfigCopy.VoiceId;
-            Warmup.Language = ConfigCopy.Language;
             FScopeLock Lock(&SharedImpl->BackendMutex);
             bSuccess = SharedImpl->Backend->PrewarmVoice(Warmup, Error,
                 [SharedImpl]() { return SharedImpl->bCancelRequested.Load(); });
-            if (bSuccess) SharedImpl->bVoiceWarmed.Store(true);
+            if (bSuccess) SharedImpl->MarkVoiceWarmed(EffectiveVoice);
         }
         SharedImpl->bBusy.Store(false);
         AsyncTask(ENamedThreads::GameThread,
-            [WeakThis, RequestId, CharacterId, PrewarmStartedAt, bSuccess, Error = MoveTemp(Error)]()
+            [WeakThis, EffectiveVoice, RequestId, CharacterId, PrewarmStartedAt,
+                bSuccess, Error = MoveTemp(Error)]()
         {
             if (ULocalLLMTextToSpeechComponent* Self = WeakThis.Get())
             {
@@ -356,7 +462,7 @@ bool ULocalLLMTextToSpeechComponent::PrewarmVoice(const FName CharacterId)
                 {
                     UE_LOG(LogLocalMultimodalLLM, Display,
                         TEXT("Silently prewarmed TTS voice '%s' for character '%s' in %.0f ms"),
-                        *Self->Config.VoiceId, *CharacterId.ToString(),
+                        *EffectiveVoice, *CharacterId.ToString(),
                         (FPlatformTime::Seconds() - PrewarmStartedAt) * 1000.0);
                     Self->DrainPendingPrewarmOrSpeech();
                 }
@@ -383,6 +489,13 @@ FGuid ULocalLLMTextToSpeechComponent::SynthesizeSpeech(
         return {};
     }
 
+    FString ResolveError;
+    if (!ResolveVoiceRequest(Config, Request, ResolveError))
+    {
+        BroadcastEvent(ELocalLLMEventType::Error, {}, SessionId, CharacterId, ResolveError);
+        return {};
+    }
+
     const FGuid RequestId = FGuid::NewGuid();
     ActiveRequestId = RequestId;
     Impl->bBusy.Store(true);
@@ -390,7 +503,7 @@ FGuid ULocalLLMTextToSpeechComponent::SynthesizeSpeech(
     if (bInsertPauseBeforeNextSpeech && Config.InterSegmentPauseMilliseconds > 0)
         RequestsNeedingLeadingPause.Add(RequestId);
     bInsertPauseBeforeNextSpeech = false;
-    const FString EffectiveVoice = Request.VoiceId.IsEmpty() ? Config.VoiceId : Request.VoiceId;
+    const FString EffectiveVoice = Request.VoiceId;
     BroadcastEvent(ELocalLLMEventType::TextToSpeechStarted, RequestId, SessionId, CharacterId,
         Request.Text, nullptr, EffectiveVoice);
     ArmSynthesisWatchdog(RequestId, SessionId, CharacterId);
@@ -482,7 +595,7 @@ FGuid ULocalLLMTextToSpeechComponent::SynthesizeSpeech(
                 Result.Audio.Samples = MoveTemp(CompleteAudio.Samples);
             }
         }
-        if (bSuccess && !bCancelled) SharedImpl->bVoiceWarmed.Store(true);
+        if (bSuccess && !bCancelled) SharedImpl->MarkVoiceWarmed(EffectiveVoice);
         SharedImpl->bBusy.Store(false);
         AsyncTask(ENamedThreads::GameThread,
             [WeakThis, RequestId, SessionId, CharacterId, EffectiveVoice, bSuccess, bCancelled, DurationGuard,
@@ -595,9 +708,11 @@ void ULocalLLMTextToSpeechComponent::DrainPendingPrewarmOrSpeech()
     if (bPendingVoicePrewarm)
     {
         const FName CharacterId = PendingPrewarmCharacterId;
+        const FString VoiceId = PendingPrewarmVoiceId;
         bPendingVoicePrewarm = false;
         PendingPrewarmCharacterId = NAME_None;
-        if (!Impl->bVoiceWarmed.Load() && PrewarmVoice(CharacterId)) return;
+        PendingPrewarmVoiceId.Reset();
+        if (!Impl->IsVoiceWarmed(VoiceId) && PrewarmVoiceById(VoiceId, CharacterId)) return;
     }
     StartNextQueuedSpeech();
 }
@@ -651,6 +766,7 @@ void ULocalLLMTextToSpeechComponent::HandleSynthesisWatchdogExpired()
     QueuedSpeech.Reset();
     bPendingVoicePrewarm = false;
     PendingPrewarmCharacterId = NAME_None;
+    PendingPrewarmVoiceId.Reset();
     Impl->bCancelRequested.Store(true);
     StopSpeechPlayback();
 }
@@ -682,6 +798,43 @@ bool ULocalLLMTextToSpeechComponent::IsSpeechSynthesisBusy() const
 TArray<FName> ULocalLLMTextToSpeechComponent::GetAvailableTextToSpeechProviders() const
 {
     return FLocalTextToSpeechBackendRegistry::GetRegisteredProviders();
+}
+
+TArray<FString> ULocalLLMTextToSpeechComponent::GetConfiguredVoiceIds() const
+{
+    TArray<FString> Result;
+    if (!Config.VoiceId.IsEmpty()) Result.Add(Config.VoiceId);
+    for (const FLocalLLMTextToSpeechVoice& Voice : Config.Voices)
+    {
+        if (!Voice.VoiceId.IsEmpty() && !Result.ContainsByPredicate(
+            [&Voice](const FString& Existing)
+            {
+                return Existing.Equals(Voice.VoiceId, ESearchCase::IgnoreCase);
+            }))
+        {
+            Result.Add(Voice.VoiceId);
+        }
+    }
+    if (Config.Provider == FName(TEXT("pocket-tts")))
+    {
+        static const TCHAR* BundledVoiceIds[] =
+        {
+            TEXT("pocket-caro-davy"), TEXT("pocket-bill-boerst"),
+            TEXT("pocket-peter-yearsley"), TEXT("pocket-stuart-bell")
+        };
+        for (const TCHAR* VoiceId : BundledVoiceIds)
+        {
+            if (!Result.ContainsByPredicate(
+                [VoiceId](const FString& Existing)
+                {
+                    return Existing.Equals(VoiceId, ESearchCase::IgnoreCase);
+                }))
+            {
+                Result.Add(VoiceId);
+            }
+        }
+    }
+    return Result;
 }
 
 bool ULocalLLMTextToSpeechComponent::IsSpeechPlaybackActive() const

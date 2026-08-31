@@ -125,10 +125,10 @@ The modular Plug-in Core and Starter Model Pack are alternatives to downloading
 Starter Core, not additional requirements. The CUDA archive is the optional
 accelerator installed over an existing Core or Starter Core layout.
 
-**Pocket TTS v0.1 limitation:** the Pocket backend initializes its reference
-voice with the Text To Speech component. Use one component per distinct Pocket
-reference voice; multiple characters can share it when they share that voice.
-Dynamic per-request reference switching through one component is planned.
+**Pocket TTS v0.1 archive limitation:** the published v0.1 package initializes
+one reference voice per Text To Speech component. The v0.2 development API adds
+`Config.Voices`, per-request voice switching, per-voice prewarming, and a shared
+Pocket model runtime. Existing single-voice Blueprints remain compatible.
 
 The development checkout retains all backends. Omitting CUDA does not disable
 CPU or Vulkan. See

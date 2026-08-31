@@ -30,10 +30,10 @@ The Plug-in Core and Starter Model Pack are modular alternatives, not extra
 requirements for Starter Core users. Install the CUDA archive over an existing
 Starter Core installation only when NVIDIA acceleration is desired.
 
-**Pocket TTS v0.1 limitation:** a Pocket reference voice is initialized per
-`LocalLLMTextToSpeechComponent`. Use one component per distinct Pocket voice
-reference; characters may share a component when they share a voice. Dynamic
-reference-voice switching through one component is planned for a future release.
+**Pocket TTS v0.1 archive limitation:** the published v0.1 package initializes
+one reference voice per `LocalLLMTextToSpeechComponent`. The v0.2 development
+branch adds a provider-neutral voice catalog and per-request Pocket voice
+switching while sharing one heavyweight model runtime.
 
 ## Repository checkout
 

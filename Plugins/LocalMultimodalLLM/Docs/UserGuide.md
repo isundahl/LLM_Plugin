@@ -414,6 +414,15 @@ non-commercial benchmark material and must not be shipped.
 
 Leave `bAutoPlayAudio` enabled, assign a 3D attenuation asset when appropriate, and call `Synthesize Speech` after a completed character response. Bind `OnTextToSpeechEvent` for subtitles or lip sync. For MetaSound processing, assign a mono Audio Bus to `MetaSoundAudioBus` and read it with `Audio Bus Reader (Mono)` in the graph. Do not build final facial animation or voice quality acceptance around the mock tone. See [TextToSpeech.md](TextToSpeech.md).
 
+For multiple characters, use one Text To Speech component and add named entries
+to `Config.Voices`, or use one lightweight component per spatially independent
+speaker. Set each character sheet's `VoiceProfileId` to a catalog `VoiceId` and
+copy that ID into the speech request. Pocket, NeuTTS-2E, and Chatterbox all honor
+the request voice without reloading model weights. `Prewarm Voice By Id` primes
+the selected character voice; `Get Configured Voice Ids` exposes the catalog to
+Blueprints. The four bundled Pocket IDs resolve their included WAV files
+automatically, so their catalog entries need no reference path.
+
 Queued speech is split at natural clause boundaries by default when a segment
 exceeds 96 characters. This keeps long generated sentences below provider
 duration ceilings without changing subtitles or conversation memory. Set
@@ -424,9 +433,10 @@ audible playback has stopped.
 
 `SynthesisTimeoutSeconds` is the wall-clock ceiling for one queued segment, including time spent waiting for a shared provider. It prevents a stalled sidecar or voice request from leaving a character permanently speaking. The default is 30 seconds; the Pocket demo uses 15 seconds.
 
-NeuTTS-2E and Chatterbox share one warmed model process across all character
-components using the same `ModelPath`, so adding a second voice does not load a
-second model. Their requests are serialized. NeuTTS-2E publishes each native
+Pocket, NeuTTS-2E, and Chatterbox share one warmed model runtime across all
+character components using the same `ModelPath` and compatible runtime settings,
+so adding a second voice does not load a second model. Their requests are
+serialized. NeuTTS-2E publishes each native
 inference chunk as it becomes available; Chatterbox publishes only after its
 segment waveform is complete. See [TextToSpeech.md](TextToSpeech.md) for setup,
 performance measurements, and Shipping limitations.

@@ -45,6 +45,12 @@ The default configuration selects native Parakeet STT and Pocket TTS. Set
 `Initialize On Begin Play` for speech and preload STT during a loading screen
 when first-response latency matters.
 
+For multiple NPC voices, configure one `Config.Voices` catalog on the Text To
+Speech component. Store a catalog ID in each character sheet's `VoiceProfileId`
+and pass it as the request `VoiceId`; do not add one heavyweight TTS component
+per voice. Use separate lightweight components only when speakers need distinct
+spatial playback origins—the compatible components share the Pocket runtime.
+
 ## Architectural rules
 
 - Load one text model and retain one isolated session per character.

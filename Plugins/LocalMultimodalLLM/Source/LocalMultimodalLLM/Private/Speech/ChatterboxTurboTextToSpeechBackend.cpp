@@ -150,7 +150,9 @@ public:
         const TSharedRef<FJsonObject> Payload = MakeShared<FJsonObject>();
         Payload->SetStringField(TEXT("operation"), TEXT("synthesize"));
         Payload->SetStringField(TEXT("voice_id"), VoiceId.IsEmpty() ? TEXT("default") : VoiceId);
-        Payload->SetStringField(TEXT("reference"), ResolveProjectPath(Config.SpeakerReferencePath));
+        const FString Reference = Request.SpeakerReferencePath.IsEmpty()
+            ? Config.SpeakerReferencePath : Request.SpeakerReferencePath;
+        Payload->SetStringField(TEXT("reference"), ResolveProjectPath(Reference));
         Payload->SetStringField(TEXT("text"), Request.Text.TrimStartAndEnd());
         Payload->SetNumberField(TEXT("seed"), Config.Seed);
         TSharedPtr<FJsonObject> Response;
@@ -340,11 +342,15 @@ public:
         ReleaseService(Service);
     }
 
-    virtual bool PrewarmVoice(const FLocalLLMTextToSpeechRequest&, FString& OutError,
+    virtual bool PrewarmVoice(const FLocalLLMTextToSpeechRequest& Request, FString& OutError,
         const FLocalTextToSpeechCancelCheck& IsCancelled) override
     {
         if (!bLoaded || !Service.IsValid()) { OutError = TEXT("Chatterbox Turbo is not loaded"); return false; }
-        return Service->PrepareVoice(Config, false, OutError, IsCancelled);
+        FLocalLLMTextToSpeechConfig VoiceConfig = Config;
+        if (!Request.VoiceId.IsEmpty()) VoiceConfig.VoiceId = Request.VoiceId;
+        if (!Request.SpeakerReferencePath.IsEmpty())
+            VoiceConfig.SpeakerReferencePath = Request.SpeakerReferencePath;
+        return Service->PrepareVoice(VoiceConfig, false, OutError, IsCancelled);
     }
 
     virtual bool Synthesize(const FLocalLLMTextToSpeechRequest& Request, FLocalTextToSpeechResult& OutResult,

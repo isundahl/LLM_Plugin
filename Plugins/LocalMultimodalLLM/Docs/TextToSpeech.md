@@ -19,7 +19,7 @@ Mock, NeuTTS-2E, and Chatterbox are not registered in Shipping builds.
 3. Leave `bAutoPlayAudio` enabled for ordinary character speech. Optionally assign an attenuation asset, sound class, volume, or Audio Bus.
 4. Bind once to `On Text To Speech Event` for subtitles, lip sync, telemetry, or custom routing.
 5. Optionally call `Initialize Text To Speech`; `Synthesize Speech` also initializes lazily.
-6. Optionally enable `bPrewarmVoiceWhenSelected` and call `Prewarm Voice` once the primary recipient has been frozen from pre-utterance gameplay state. It silently primes provider and voice execution and is idempotent.
+6. Optionally enable `bPrewarmVoiceWhenSelected` and call `Prewarm Voice By Id` once the primary recipient has been frozen from pre-utterance gameplay state. The legacy `Prewarm Voice` node primes the configured default voice.
 7. Submit an `FLocalLLMTextToSpeechRequest` with text and optional per-request voice, language, and speaking rate.
 8. For guarded LLM dialogue, pass every sentence-sized `TextDelta` to `Queue Speech`; the component serializes sentences while synthesis is busy and appends their audio without cutting off the prior sentence.
 9. Use `Cancel Speech Synthesis` when a character is interrupted; it clears queued sentences and buffered playback.
@@ -33,11 +33,26 @@ unchanged. The current NeuTTS-2E and Pocket showcase configurations use a
 100-character limit; projects can leave Pocket unsplit when its selected voice
 is stable on longer sentences.
 
-The event stream uses the same `RequestId`, `SessionId`, and `CharacterId` throughout a synthesis request, so a shared listener can route audio to the correct embodied character. Only one provider request runs on a component at a time. `Queue Speech` supplies a built-in per-component sentence queue; use one component per independently speaking character.
+The event stream uses the same `RequestId`, `SessionId`, and `CharacterId` throughout a synthesis request, so a shared listener can route audio to the correct embodied character. Only one provider request runs on a component at a time. `Queue Speech` supplies a built-in per-component sentence queue. One component can serialize many character voices; use lightweight per-character components when independently positioned speakers need their own actor-attached playback routes. Compatible components share provider model state rather than duplicating it.
+
+### Multi-character voice catalog
+
+`Config.Voices` is an optional array of named `FLocalLLMTextToSpeechVoice`
+entries. Each entry contains a stable `VoiceId`, optional display name,
+provider-specific reference path, and optional language override. Set the
+character sheet's `VoiceProfileId` to the same stable ID and copy it into each
+`FLocalLLMTextToSpeechRequest.VoiceId`. The component resolves the reference and
+language before dispatch, and every provider treats the request voice as the
+override. An unknown Pocket ID fails explicitly instead of speaking with the
+wrong character voice.
+
+The legacy `Config.VoiceId` and `SpeakerReferencePath` remain the default voice
+and preserve existing single-character Blueprints. `Get Configured Voice Ids`
+returns the default plus catalog entries without duplicates.
 
 ### Speculative voice prewarm
 
-`Prewarm Voice` is provider-neutral, silent, asynchronous, and never emits PCM, subtitles, facial curves, or conversation history. Providers may implement a cheap native preparation operation; otherwise the interface synthesizes a tiny `Ready.` utterance and discards it. The component remembers successful preparation until its provider or voice configuration changes. A call made while model initialization is still running is deferred automatically, and real speech queued during prewarm begins immediately afterward.
+`Prewarm Voice By Id` is provider-neutral, silent, asynchronous, and never emits PCM, subtitles, facial curves, or conversation history. Providers may implement a cheap native preparation operation; otherwise the interface synthesizes a tiny `Ready.` utterance and discards it. The component remembers preparation separately for every voice until its provider configuration changes. A call made while model initialization is still running is deferred automatically, and real speech queued during prewarm begins immediately afterward.
 
 Freeze the speculative primary recipient before recording begins using only state already available at that boundary: explicit interaction target, current conversation membership, gaze/facing, and proximity. Do not revise this warmup from STT text, recognized names, utterance loudness, or other evidence produced after capture starts. Those signals can still determine final dialogue routing, but should not create cascading speculative warmups. Warm only the primary likely respondent by default; secondary listeners can receive context without paying a TTS preparation cost unless gameplay promotes one to respondent.
 
@@ -83,8 +98,9 @@ Keep a native runtime in its own optional Unreal module. That module should own 
 | Plugin field | Pocket adapter meaning |
 | --- | --- |
 | `ModelPath` | Local Pocket model directory or provider-specific model identifier |
-| `VoiceId` | Gameplay-facing label copied into result events; the reference WAV determines the synthesized voice |
-| `SpeakerReferencePath` | Required consented mono 16-bit PCM reference WAV |
+| `VoiceId` | Stable catalog ID selecting the reference voice for this character/request |
+| `SpeakerReferencePath` | Legacy default consented mono 16-bit PCM reference WAV |
+| `Voices` | Optional named reference catalog used for per-request switching |
 | `Language` | Must be English (`en`) for the included model |
 | `ChunkMilliseconds` | Target size of emitted PCM chunks |
 | `bUseGpu` | Must remain `false`; the packaged runtime is CPU-only |
@@ -92,7 +108,13 @@ Keep a native runtime in its own optional Unreal module. That module should own 
 | `Seed` | Deterministic synthesis seed; use a negative value for provider randomness |
 | `MaxReferenceSeconds` | Maximum duration consumed from the reference WAV; defaults to `10` |
 
-The adapter creates and caches one sherpa-onnx engine per component configuration. Pocket's internal voice-embedding cache is enabled, reference audio is decoded once at load, and generation uses the native progress callback for cancellable PCM chunks. The included model is English-only and requires a mono 16-bit PCM reference WAV; unsupported languages and malformed references fail explicitly.
+The adapter shares one heavyweight sherpa-onnx engine across all compatible
+components. It serializes generation, caches decoded reference WAVs by path,
+and enables Pocket's native voice-embedding cache. Requests can switch voices
+without unloading the model. Generation uses the native progress callback for
+cancellable PCM chunks. The included model is English-only and requires mono
+PCM reference audio; unsupported languages, unknown voice IDs, and malformed
+references fail explicitly.
 
 Keep `OutputSampleRate` at `0` for true native streaming. Requesting another output rate is supported through final-buffer resampling, but necessarily delays chunk delivery until synthesis completes.
 
@@ -134,6 +156,10 @@ the installed `LocalMultimodalLLM` plugin directory in both project-plugin and
 engine-plugin installations. The files are staged as NonUFS runtime assets.
 CC0 does not require attribution, but source provenance is retained in
 `Content/LocalMultimodalLLM/Voices/README.md` and `THIRD_PARTY_NOTICES.md`.
+
+These four IDs are built-in aliases in the v0.2 component, so setting only the
+request `VoiceId` is sufficient. Custom voices belong in `Config.Voices` with
+their consented `ReferencePath`.
 
 EARS and Expresso recordings are CC BY-NC 4.0 and must remain
 development/benchmark material. They cannot be included in a commercial game,

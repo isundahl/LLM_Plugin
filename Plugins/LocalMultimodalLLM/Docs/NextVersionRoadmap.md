@@ -4,6 +4,22 @@ Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
 
 This roadmap deliberately prioritizes reliability and a small core over accumulating providers and features. Complete the release gate before adding broad new capability.
 
+## v0.2 development status
+
+The first v0.2 architecture milestone is implemented on the development branch:
+
+- one provider-neutral `Config.Voices` catalog for character voice IDs;
+- request-level voice and reference resolution across Pocket, NeuTTS-2E, and Chatterbox;
+- one shared Pocket sherpa-onnx model runtime for compatible components;
+- decoded Pocket reference and native embedding caching across character switches;
+- per-voice `Prewarm Voice By Id` state instead of one component-wide warm flag;
+- built-in discovery/resolution for all four distributable Pocket starter voices;
+- backward compatibility for v0.1 `VoiceId` plus `SpeakerReferencePath` setups.
+
+Before packaging v0.2, add a two-character Blueprint acceptance scene that
+alternates voices repeatedly, verifies spatial routing and interruption, and
+measures memory to confirm that only one Pocket model runtime is resident.
+
 ## Release gate: prove v1 outside the development project
 
 ### 1. Clean-project and packaged-build validation

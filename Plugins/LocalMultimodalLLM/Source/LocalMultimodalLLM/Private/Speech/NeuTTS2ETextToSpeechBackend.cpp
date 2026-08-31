@@ -558,7 +558,7 @@ public:
         ReleaseNeuService(Service);
     }
 
-    virtual bool PrewarmVoice(const FLocalLLMTextToSpeechRequest&, FString& OutError,
+    virtual bool PrewarmVoice(const FLocalLLMTextToSpeechRequest& Request, FString& OutError,
         const FLocalTextToSpeechCancelCheck& IsCancelled) override
     {
         if (!bLoaded || !Service.IsValid())
@@ -566,7 +566,8 @@ public:
             OutError = TEXT("NeuTTS-2E is not loaded");
             return false;
         }
-        return Service->PrepareVoice(Config.VoiceId, OutError, IsCancelled);
+        const FString VoiceId = Request.VoiceId.IsEmpty() ? Config.VoiceId : Request.VoiceId.ToLower();
+        return Service->PrepareVoice(VoiceId, OutError, IsCancelled);
     }
 
     virtual bool Synthesize(const FLocalLLMTextToSpeechRequest& Request, FLocalTextToSpeechResult& OutResult,

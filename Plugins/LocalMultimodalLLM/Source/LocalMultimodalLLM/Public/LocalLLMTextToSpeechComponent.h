@@ -76,6 +76,14 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Local LLM|Text To Speech")
     bool PrewarmVoice(FName CharacterId);
 
+    /** Silently primes one named voice from Config.Voices. The legacy node primes Config.VoiceId. */
+    UFUNCTION(BlueprintCallable, Category = "Local LLM|Text To Speech")
+    bool PrewarmVoiceById(const FString& VoiceId, FName CharacterId);
+
+    /** Returns configured catalog IDs plus the legacy default voice, without duplicates. */
+    UFUNCTION(BlueprintPure, Category = "Local LLM|Text To Speech")
+    TArray<FString> GetConfiguredVoiceIds() const;
+
     /** Lazily initializes when necessary, then streams TextToSpeechChunk events and a final complete PCM event. */
     UFUNCTION(BlueprintCallable, Category = "Local LLM|Text To Speech")
     FGuid SynthesizeSpeech(FLocalLLMTextToSpeechRequest Request, FGuid SessionId, FName CharacterId);
@@ -135,6 +143,7 @@ private:
     TArray<FQueuedSpeechRequest> QueuedSpeech;
     bool bPendingVoicePrewarm = false;
     FName PendingPrewarmCharacterId;
+    FString PendingPrewarmVoiceId;
     TSet<FGuid> RequestsWithStreamedAudio;
     TSet<FGuid> RequestsNeedingLeadingPause;
     bool bInsertPauseBeforeNextSpeech = false;

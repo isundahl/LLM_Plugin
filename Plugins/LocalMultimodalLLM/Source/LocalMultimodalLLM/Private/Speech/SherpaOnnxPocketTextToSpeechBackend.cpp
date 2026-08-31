@@ -7,8 +7,10 @@
 #include "HAL/PlatformProcess.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformMisc.h"
+#include "HAL/CriticalSection.h"
 #include "Interfaces/IPluginManager.h"
 #include "Misc/Paths.h"
+#include "Misc/ScopeLock.h"
 #include "sherpa-onnx/c-api/c-api.h"
 
 #include <string>
@@ -166,6 +168,122 @@ void EmitCompleteChunks(const TArray<float>& Samples, const int32 SampleRate, co
     }
 }
 
+struct FPocketReferenceVoice
+{
+    TArray<float> Samples;
+    int32 SampleRate = 0;
+};
+
+/** One heavyweight Pocket model shared by every component using the same model/thread configuration. */
+struct FPocketSharedRuntime
+{
+    ~FPocketSharedRuntime()
+    {
+        if (Tts) SherpaOnnxDestroyOfflineTts(Tts);
+    }
+
+    const SherpaOnnxOfflineTts* Tts = nullptr;
+    int32 NativeSampleRate = 0;
+    FCriticalSection SynthesisMutex;
+    TMap<FString, FPocketReferenceVoice> ReferenceVoices;
+    std::string LmFlowUtf8;
+    std::string LmMainUtf8;
+    std::string EncoderUtf8;
+    std::string DecoderUtf8;
+    std::string TextConditionerUtf8;
+    std::string VocabUtf8;
+    std::string TokenScoresUtf8;
+};
+
+FCriticalSection GPocketRuntimeRegistryMutex;
+TMap<FString, TWeakPtr<FPocketSharedRuntime, ESPMode::ThreadSafe>> GPocketRuntimes;
+
+TSharedPtr<FPocketSharedRuntime, ESPMode::ThreadSafe> AcquirePocketRuntime(
+    const FString& Directory, const FString& LmFlow, const FString& LmMain,
+    const FString& Encoder, const FString& Decoder, const FString& TextConditioner,
+    const FString& Vocab, const FString& TokenScores,
+    const FLocalLLMTextToSpeechConfig& Config, FString& OutError)
+{
+    const int32 Threads = Config.Threads > 0 ? Config.Threads : 2;
+    const FString RuntimeKey = FString::Printf(TEXT("%s|threads=%d"), *Directory.ToLower(), Threads);
+    FScopeLock RegistryLock(&GPocketRuntimeRegistryMutex);
+    if (TWeakPtr<FPocketSharedRuntime, ESPMode::ThreadSafe>* Existing = GPocketRuntimes.Find(RuntimeKey))
+    {
+        if (TSharedPtr<FPocketSharedRuntime, ESPMode::ThreadSafe> Pinned = Existing->Pin()) return Pinned;
+        GPocketRuntimes.Remove(RuntimeKey);
+    }
+
+    TSharedPtr<FPocketSharedRuntime, ESPMode::ThreadSafe> Runtime =
+        MakeShared<FPocketSharedRuntime, ESPMode::ThreadSafe>();
+    Runtime->LmFlowUtf8 = TCHAR_TO_UTF8(*LmFlow);
+    Runtime->LmMainUtf8 = TCHAR_TO_UTF8(*LmMain);
+    Runtime->EncoderUtf8 = TCHAR_TO_UTF8(*Encoder);
+    Runtime->DecoderUtf8 = TCHAR_TO_UTF8(*Decoder);
+    Runtime->TextConditionerUtf8 = TCHAR_TO_UTF8(*TextConditioner);
+    Runtime->VocabUtf8 = TCHAR_TO_UTF8(*Vocab);
+    Runtime->TokenScoresUtf8 = TCHAR_TO_UTF8(*TokenScores);
+
+    SherpaOnnxOfflineTtsConfig TtsConfig{};
+    TtsConfig.model.pocket.lm_flow = Runtime->LmFlowUtf8.c_str();
+    TtsConfig.model.pocket.lm_main = Runtime->LmMainUtf8.c_str();
+    TtsConfig.model.pocket.encoder = Runtime->EncoderUtf8.c_str();
+    TtsConfig.model.pocket.decoder = Runtime->DecoderUtf8.c_str();
+    TtsConfig.model.pocket.text_conditioner = Runtime->TextConditionerUtf8.c_str();
+    TtsConfig.model.pocket.vocab_json = Runtime->VocabUtf8.c_str();
+    TtsConfig.model.pocket.token_scores_json = Runtime->TokenScoresUtf8.c_str();
+    TtsConfig.model.pocket.voice_embedding_cache_capacity = 16;
+    TtsConfig.model.num_threads = Threads;
+    TtsConfig.model.debug = 0;
+    TtsConfig.model.provider = "cpu";
+    TtsConfig.max_num_sentences = 1;
+    TtsConfig.silence_scale = 0.2f;
+    Runtime->Tts = SherpaOnnxCreateOfflineTts(&TtsConfig);
+    if (!Runtime->Tts)
+    {
+        OutError = TEXT("sherpa-onnx could not create Pocket TTS; verify that the model files match the packaged runtime");
+        return {};
+    }
+    Runtime->NativeSampleRate = SherpaOnnxOfflineTtsSampleRate(Runtime->Tts);
+    if (Runtime->NativeSampleRate <= 0)
+    {
+        OutError = TEXT("Pocket TTS reported an invalid output sample rate");
+        return {};
+    }
+    GPocketRuntimes.Add(RuntimeKey, Runtime);
+    return Runtime;
+}
+
+bool ResolvePocketReference(FPocketSharedRuntime& Runtime, const FString& ConfiguredPath,
+    FPocketReferenceVoice*& OutVoice, FString& OutError)
+{
+    const FString ReferencePath = ResolveConfiguredPath(ConfiguredPath);
+    if (!FPaths::FileExists(ReferencePath))
+    {
+        OutError = FString::Printf(TEXT("Pocket TTS reference WAV does not exist: %s"), *ReferencePath);
+        return false;
+    }
+    const FString CacheKey = ReferencePath.ToLower();
+    if (FPocketReferenceVoice* Cached = Runtime.ReferenceVoices.Find(CacheKey))
+    {
+        OutVoice = Cached;
+        return true;
+    }
+    const std::string ReferenceUtf8 = TCHAR_TO_UTF8(*ReferencePath);
+    const SherpaOnnxWave* Wave = SherpaOnnxReadWave(ReferenceUtf8.c_str());
+    if (!Wave || !Wave->samples || Wave->num_samples <= 0 || Wave->sample_rate <= 0)
+    {
+        if (Wave) SherpaOnnxFreeWave(Wave);
+        OutError = TEXT("Pocket TTS could not decode the reference WAV; use a mono 16-bit PCM WAV file");
+        return false;
+    }
+    FPocketReferenceVoice& Voice = Runtime.ReferenceVoices.Add(CacheKey);
+    Voice.Samples.Append(Wave->samples, Wave->num_samples);
+    Voice.SampleRate = Wave->sample_rate;
+    SherpaOnnxFreeWave(Wave);
+    OutVoice = &Voice;
+    return true;
+}
+
 class FSherpaOnnxPocketTextToSpeechBackend final : public ILocalTextToSpeechBackend
 {
 public:
@@ -211,89 +329,23 @@ public:
             return false;
         }
 
-        FString ReferencePath = InConfig.SpeakerReferencePath;
-        if (ReferencePath.IsEmpty())
-        {
-            OutError = TEXT("Pocket TTS requires SpeakerReferencePath to point to a consented mono PCM WAV voice sample");
-            return false;
-        }
-        ReferencePath = ResolveConfiguredPath(ReferencePath);
-        if (!FPaths::FileExists(ReferencePath))
-        {
-            OutError = FString::Printf(TEXT("Pocket TTS reference WAV does not exist: %s"), *ReferencePath);
-            return false;
-        }
-
-        const std::string ReferenceUtf8 = TCHAR_TO_UTF8(*ReferencePath);
-        const SherpaOnnxWave* Wave = SherpaOnnxReadWave(ReferenceUtf8.c_str());
-        if (!Wave || !Wave->samples || Wave->num_samples <= 0 || Wave->sample_rate <= 0)
-        {
-            if (Wave) SherpaOnnxFreeWave(Wave);
-            OutError = TEXT("Pocket TTS could not decode the reference WAV; use a mono 16-bit PCM WAV file");
-            return false;
-        }
-        ReferenceSamples.Append(Wave->samples, Wave->num_samples);
-        ReferenceSampleRate = Wave->sample_rate;
-        SherpaOnnxFreeWave(Wave);
-
-        LmFlowUtf8 = TCHAR_TO_UTF8(*LmFlow);
-        LmMainUtf8 = TCHAR_TO_UTF8(*LmMain);
-        EncoderUtf8 = TCHAR_TO_UTF8(*Encoder);
-        DecoderUtf8 = TCHAR_TO_UTF8(*Decoder);
-        TextConditionerUtf8 = TCHAR_TO_UTF8(*TextConditioner);
-        VocabUtf8 = TCHAR_TO_UTF8(*Vocab);
-        TokenScoresUtf8 = TCHAR_TO_UTF8(*TokenScores);
-
-        SherpaOnnxOfflineTtsConfig TtsConfig{};
-        TtsConfig.model.pocket.lm_flow = LmFlowUtf8.c_str();
-        TtsConfig.model.pocket.lm_main = LmMainUtf8.c_str();
-        TtsConfig.model.pocket.encoder = EncoderUtf8.c_str();
-        TtsConfig.model.pocket.decoder = DecoderUtf8.c_str();
-        TtsConfig.model.pocket.text_conditioner = TextConditionerUtf8.c_str();
-        TtsConfig.model.pocket.vocab_json = VocabUtf8.c_str();
-        TtsConfig.model.pocket.token_scores_json = TokenScoresUtf8.c_str();
-        TtsConfig.model.pocket.voice_embedding_cache_capacity = 8;
-        TtsConfig.model.num_threads = InConfig.Threads > 0 ? InConfig.Threads : 2;
-        TtsConfig.model.debug = 0;
-        TtsConfig.model.provider = "cpu";
-        TtsConfig.max_num_sentences = 1;
-        TtsConfig.silence_scale = 0.2f;
-
-        Tts = SherpaOnnxCreateOfflineTts(&TtsConfig);
-        if (!Tts)
-        {
-            OutError = TEXT("sherpa-onnx could not create Pocket TTS; verify that the model files match the packaged runtime");
-            Unload();
-            return false;
-        }
-        NativeSampleRate = SherpaOnnxOfflineTtsSampleRate(Tts);
-        if (NativeSampleRate <= 0)
-        {
-            OutError = TEXT("Pocket TTS reported an invalid output sample rate");
-            Unload();
-            return false;
-        }
+        Runtime = AcquirePocketRuntime(Directory, LmFlow, LmMain, Encoder, Decoder,
+            TextConditioner, Vocab, TokenScores, InConfig, OutError);
+        if (!Runtime.IsValid()) return false;
         Config = InConfig;
         return true;
     }
 
     virtual void Unload() override
     {
-        if (Tts)
-        {
-            SherpaOnnxDestroyOfflineTts(Tts);
-            Tts = nullptr;
-        }
-        NativeSampleRate = 0;
-        ReferenceSampleRate = 0;
-        ReferenceSamples.Reset();
+        Runtime.Reset();
     }
 
     virtual bool Synthesize(const FLocalLLMTextToSpeechRequest& Request, FLocalTextToSpeechResult& OutResult,
         FString& OutError, const FLocalTextToSpeechCancelCheck& IsCancelled,
         const FLocalTextToSpeechChunkCallback& OnChunk) override
     {
-        if (!Tts)
+        if (!Runtime.IsValid() || !Runtime->Tts)
         {
             OutError = TEXT("Pocket TTS is not loaded");
             return false;
@@ -317,10 +369,26 @@ public:
             return false;
         }
 
+        FScopeLock RuntimeLock(&Runtime->SynthesisMutex);
+        if (IsCancelled && IsCancelled())
+        {
+            OutError = TEXT("Speech synthesis was cancelled");
+            return false;
+        }
+        const FString ReferencePath = Request.SpeakerReferencePath.IsEmpty()
+            ? Config.SpeakerReferencePath : Request.SpeakerReferencePath;
+        if (ReferencePath.IsEmpty())
+        {
+            OutError = FString::Printf(TEXT("Pocket TTS voice '%s' has no reference WAV"), *Request.VoiceId);
+            return false;
+        }
+        FPocketReferenceVoice* ReferenceVoice = nullptr;
+        if (!ResolvePocketReference(*Runtime, ReferencePath, ReferenceVoice, OutError)) return false;
+
         const std::string TextUtf8 = TCHAR_TO_UTF8(*Text);
         const float MaxReferenceSeconds = FMath::Clamp(Config.MaxReferenceSeconds, 1.0f, 30.0f);
-        const int32 MaxReferenceSamples = FMath::Min(ReferenceSamples.Num(),
-            FMath::RoundToInt(MaxReferenceSeconds * ReferenceSampleRate));
+        const int32 MaxReferenceSamples = FMath::Min(ReferenceVoice->Samples.Num(),
+            FMath::RoundToInt(MaxReferenceSeconds * ReferenceVoice->SampleRate));
         const int32 Seed = Config.Seed;
         const std::string Extra = Seed < 0
             ? std::string(TCHAR_TO_UTF8(*FString::Printf(TEXT("{\"max_reference_audio_len\":%.3f}"), MaxReferenceSeconds)))
@@ -330,24 +398,24 @@ public:
         Generation.silence_scale = 0.2f;
         Generation.speed = FMath::Clamp(Request.SpeakingRate, 0.25f, 4.0f);
         Generation.sid = 0;
-        Generation.reference_audio = ReferenceSamples.GetData();
+        Generation.reference_audio = ReferenceVoice->Samples.GetData();
         Generation.reference_audio_len = MaxReferenceSamples;
-        Generation.reference_sample_rate = ReferenceSampleRate;
+        Generation.reference_sample_rate = ReferenceVoice->SampleRate;
         Generation.num_steps = FMath::Clamp(Config.QualitySteps, 1, 16);
         Generation.extra = Extra.c_str();
 
-        const int32 OutputRate = Config.OutputSampleRate > 0 ? Config.OutputSampleRate : NativeSampleRate;
+        const int32 OutputRate = Config.OutputSampleRate > 0 ? Config.OutputSampleRate : Runtime->NativeSampleRate;
         FPocketStreamingContext Streaming;
         Streaming.IsCancelled = &IsCancelled;
         Streaming.OnChunk = &OnChunk;
-        Streaming.SampleRate = NativeSampleRate;
+        Streaming.SampleRate = Runtime->NativeSampleRate;
         Streaming.ChunkSamples = FMath::Max(1,
-            NativeSampleRate * FMath::Max(20, Config.ChunkMilliseconds) / 1000);
+            Runtime->NativeSampleRate * FMath::Max(20, Config.ChunkMilliseconds) / 1000);
         Streaming.EdgeFadeMilliseconds = 8;
-        Streaming.bEmitNativeChunks = OutputRate == NativeSampleRate;
+        Streaming.bEmitNativeChunks = OutputRate == Runtime->NativeSampleRate;
 
         const SherpaOnnxGeneratedAudio* Audio = SherpaOnnxOfflineTtsGenerateWithConfig(
-            Tts, TextUtf8.c_str(), &Generation, PocketProgressCallback, &Streaming);
+            Runtime->Tts, TextUtf8.c_str(), &Generation, PocketProgressCallback, &Streaming);
         if (IsCancelled && IsCancelled())
         {
             if (Audio) SherpaOnnxDestroyOfflineTtsGeneratedAudio(Audio);
@@ -389,18 +457,8 @@ public:
     }
 
 private:
-    const SherpaOnnxOfflineTts* Tts = nullptr;
+    TSharedPtr<FPocketSharedRuntime, ESPMode::ThreadSafe> Runtime;
     FLocalLLMTextToSpeechConfig Config;
-    TArray<float> ReferenceSamples;
-    int32 ReferenceSampleRate = 0;
-    int32 NativeSampleRate = 0;
-    std::string LmFlowUtf8;
-    std::string LmMainUtf8;
-    std::string EncoderUtf8;
-    std::string DecoderUtf8;
-    std::string TextConditionerUtf8;
-    std::string VocabUtf8;
-    std::string TokenScoresUtf8;
 };
 }
 

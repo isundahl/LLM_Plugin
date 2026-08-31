@@ -4,6 +4,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "ILocalTextToSpeechBackend.h"
+#include "LocalLLMTextToSpeechComponent.h"
 #include "Speech/LocalLLMSpeechTextUtils.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
@@ -32,6 +33,31 @@ bool FLocalLLMTextToSpeechMockProviderTest::RunTest(const FString&)
         DefaultConfig.InterSegmentPauseMilliseconds, 160);
     TestEqual(TEXT("Default queued speech is bounded before provider synthesis"),
         DefaultConfig.MaxQueuedSegmentCharacters, 96);
+    TestTrue(TEXT("The provider-neutral voice catalog is optional by default"),
+        DefaultConfig.Voices.IsEmpty());
+
+    FLocalLLMTextToSpeechVoice CatalogVoice;
+    CatalogVoice.VoiceId = TEXT("npc_voice");
+    CatalogVoice.ReferencePath = TEXT("Voices/npc.wav");
+    CatalogVoice.Language = TEXT("en");
+    TestEqual(TEXT("Voice catalog entries retain stable IDs"), CatalogVoice.VoiceId,
+        FString(TEXT("npc_voice")));
+
+    ULocalLLMTextToSpeechComponent* VoiceComponent =
+        NewObject<ULocalLLMTextToSpeechComponent>(GetTransientPackage());
+    VoiceComponent->Config.Provider = TEXT("pocket-tts");
+    const TArray<FString> BundledVoiceIds = VoiceComponent->GetConfiguredVoiceIds();
+    TestEqual(TEXT("Pocket exposes four bundled voices without manual catalog entries"),
+        BundledVoiceIds.Num(), 4);
+    TestTrue(TEXT("Bundled Pocket female voice is discoverable"),
+        BundledVoiceIds.Contains(TEXT("pocket-caro-davy")));
+    TestTrue(TEXT("Bundled Pocket male voice is discoverable"),
+        BundledVoiceIds.Contains(TEXT("pocket-stuart-bell")));
+    FLocalLLMTextToSpeechRequest UnknownPocketVoice;
+    UnknownPocketVoice.Text = TEXT("This must not use the wrong speaker.");
+    UnknownPocketVoice.VoiceId = TEXT("missing-pocket-voice");
+    TestFalse(TEXT("Unknown Pocket voices fail before provider dispatch"),
+        VoiceComponent->SynthesizeSpeech(UnknownPocketVoice, {}, TEXT("test-character")).IsValid());
 
     const FString LongSentence =
         TEXT("That's the reward notice for two notorious outlaws: Laura Bullion and Harry Longbaugh, ")

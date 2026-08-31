@@ -96,8 +96,6 @@ bool FLocalLLMPocketTtsNativeSmokeTest::RunTest(const FString&)
     TestFalse(TEXT("Pocket TTS honors cancellation before generation"),
         Backend->Synthesize(Request, Cancelled, CancelError, []() { return true; }, {}));
     TestTrue(TEXT("Pocket cancellation reports its reason"), CancelError.Contains(TEXT("cancelled")));
-    Backend->Unload();
-
     struct FBundledVoiceCase
     {
         const TCHAR* VoiceId;
@@ -116,19 +114,11 @@ bool FLocalLLMPocketTtsNativeSmokeTest::RunTest(const FString&)
 
     for (const FBundledVoiceCase& VoiceCase : VoiceCases)
     {
-        Config.SpeakerReferencePath = FString::Printf(
-            TEXT("Plugin:/Content/LocalMultimodalLLM/Voices/%s"), VoiceCase.FileName);
-        Config.VoiceId = VoiceCase.VoiceId;
         Error.Reset();
-        const FString LoadLabel = FString::Printf(TEXT("Pocket TTS loads bundled voice %s"), VoiceCase.VoiceId);
-        if (!TestTrue(LoadLabel, Backend->Load(Config, Error)))
-        {
-            AddError(Error);
-            return false;
-        }
-
         Request.Text = VoiceCase.Text;
-        Request.VoiceId = Config.VoiceId;
+        Request.VoiceId = VoiceCase.VoiceId;
+        Request.SpeakerReferencePath = FString::Printf(
+            TEXT("Plugin:/Content/LocalMultimodalLLM/Voices/%s"), VoiceCase.FileName);
         FLocalTextToSpeechResult VoiceResult;
         TArray<FLocalLLMAudioChunk> VoiceChunks;
         const bool bVoiceGenerated = Backend->Synthesize(Request, VoiceResult, Error,
@@ -141,8 +131,10 @@ bool FLocalLLMPocketTtsNativeSmokeTest::RunTest(const FString&)
             VoiceResult.Audio.IsValid());
         TestTrue(FString::Printf(TEXT("Bundled voice %s streams PCM"), VoiceCase.VoiceId),
             !VoiceChunks.IsEmpty());
-        Backend->Unload();
+        TestEqual(FString::Printf(TEXT("Bundled voice %s is reported by ID"), VoiceCase.VoiceId),
+            VoiceResult.VoiceId, FString(VoiceCase.VoiceId));
     }
+    Backend->Unload();
     return !HasAnyErrors();
 }
 
