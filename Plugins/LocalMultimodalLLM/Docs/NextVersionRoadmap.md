@@ -8,7 +8,7 @@ This roadmap deliberately prioritizes reliability and a small core over accumula
 
 ### 1. Clean-project and packaged-build validation
 
-- Install the plugin into a blank UE 5.8 C++ project.
+- Install the plugin into a blank UE 5.8.1 C++ project.
 - Test Editor and packaged Development/Shipping Win64 builds.
 - Verify CPU fallback, NVIDIA CUDA, and Vulkan backend discovery on representative machines.
 - Verify DLL staging without relying on developer PATH entries.

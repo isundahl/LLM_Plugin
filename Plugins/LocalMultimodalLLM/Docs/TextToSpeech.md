@@ -124,16 +124,16 @@ The plugin includes four small CC0 Pocket reference voices:
 
 | Voice ID | `SpeakerReferencePath` | Presentation |
 | --- | --- | --- |
-| `pocket-caro-davy` | `Plugin:/Content/Voices/pocket-caro-davy.wav` | Female |
-| `pocket-bill-boerst` | `Plugin:/Content/Voices/pocket-bill-boerst.wav` | Male |
-| `pocket-peter-yearsley` | `Plugin:/Content/Voices/pocket-peter-yearsley.wav` | Male |
-| `pocket-stuart-bell` | `Plugin:/Content/Voices/pocket-stuart-bell.wav` | Male |
+| `pocket-caro-davy` | `Plugin:/Content/LocalMultimodalLLM/Voices/pocket-caro-davy.wav` | Female |
+| `pocket-bill-boerst` | `Plugin:/Content/LocalMultimodalLLM/Voices/pocket-bill-boerst.wav` | Male |
+| `pocket-peter-yearsley` | `Plugin:/Content/LocalMultimodalLLM/Voices/pocket-peter-yearsley.wav` | Male |
+| `pocket-stuart-bell` | `Plugin:/Content/LocalMultimodalLLM/Voices/pocket-stuart-bell.wav` | Male |
 
 They originate from Kyutai's Voice-Zero selection. `Plugin:/` resolves against
 the installed `LocalMultimodalLLM` plugin directory in both project-plugin and
 engine-plugin installations. The files are staged as NonUFS runtime assets.
 CC0 does not require attribution, but source provenance is retained in
-`Content/Voices/README.md` and `THIRD_PARTY_NOTICES.md`.
+`Content/LocalMultimodalLLM/Voices/README.md` and `THIRD_PARTY_NOTICES.md`.
 
 EARS and Expresso recordings are CC BY-NC 4.0 and must remain
 development/benchmark material. They cannot be included in a commercial game,

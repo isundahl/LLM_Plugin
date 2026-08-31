@@ -1,3 +1,4 @@
+// Copyright notices remain governed by the upstream license; distributed by Volley Studios, 2026.
 #ifndef GGML_OPENCL_H
 #define GGML_OPENCL_H
 

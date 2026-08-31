@@ -16,7 +16,8 @@ runtimes, models, and voices retain their own terms.
 - Human user guide: Docs/UserGuide.md
 - Public C++ API: Source/LocalMultimodalLLM/Public
 - Default settings: Config/DefaultLocalMultimodalLLM.ini
-- Model manifests: Content/Examples/Models and Models/**/*.localllm.json
+- Example assets: Content/LocalMultimodalLLM/Examples
+- Model manifests: Models/**/*.localllm.json
 - Packaging: Docs/Packaging.md
 - Privacy and offline data boundary: Docs/Privacy.md
 - Model and voice notices: ModelLicenses

@@ -1,3 +1,4 @@
+// Copyright 2026 Ian Sundahl, Volley Studios. SPDX-License-Identifier: Apache-2.0
 #include "LocalLLMMicrophoneComponent.h"
 
 #include "AudioCaptureCore.h"

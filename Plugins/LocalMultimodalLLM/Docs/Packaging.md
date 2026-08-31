@@ -1,8 +1,21 @@
 # Release and packaging guide
 
+## Fab marketplace archive
+
+Fab's marketplace package has two additional structural rules beyond the
+normal source and direct-download distributions:
+
+- all Unreal assets live beneath the single
+  `Content/LocalMultimodalLLM` pack folder; and
+- external EULA, license, notice, privacy/policy, and conduct files are omitted
+  from the Fab ZIP because dependency licensing is declared to Fab separately.
+
+Use `AssembleFabStarterCore.ps1` for that artifact. Do not manually remove
+notices from the public source repository or from non-Fab release profiles.
+
 Local Multimodal LLM is copyright 2026 Ian Sundahl, Volley Studios, and is
-licensed under Apache License 2.0. Every plug-in archive must include the
-top-level `LICENSE` and `NOTICE` files. Redistributors and derivative works must
+licensed under Apache License 2.0. Every non-Fab plug-in archive must include
+the top-level `LICENSE` and `NOTICE` files. Redistributors and derivative works must
 preserve the applicable license, copyright, and readable NOTICE attribution as
 described by Apache 2.0 Section 4. When practical, please also add “Local
 Multimodal LLM created by Ian Sundahl and Volley Studios” to the product
@@ -40,6 +53,8 @@ Exclude all of the following from the **plug-in folder**:
 - `Intermediate/`
 - `Binaries/Win64/*.pdb`
 - object files, compiler caches, logs, and crash output
+- maintainer-only automation-test sources under `Private/Tests` (the release
+  preparer excludes them to avoid generated Windows path overflows)
 - unapproved or development model weights. Normal project-root bundles stage
   approved Starter assets under `Models`; the special Fab Starter Core archive
   intentionally places only the allow-listed assets inside its one required
@@ -53,7 +68,7 @@ under `<Project>/TestData/TTS`, outside the plug-in, for this reason. This rule
 does not prohibit approved, licensed starter weights stored at the release
 root; see [Starter Models](StarterModels.md).
 
-Keep the plug-in's small cooked `Content/Examples/DA_ExampleLocalLLMToolSet`
+Keep the plug-in's small cooked `Content/LocalMultimodalLLM/Examples/DA_ExampleLocalLLMToolSet`
 asset if the distributable is meant to include the starter tool-set example.
 
 ## Required llama.cpp core
@@ -67,7 +82,7 @@ The following artifacts form one matching llama.cpp ABI set:
 - `ggml.lib`
 - `ggml-base.lib`
 
-`Binaries/ThirdParty/LlamaCpp/Win64`
+`Source/ThirdParty/LlamaCpp/Bin/Win64`
 
 - `llama.dll`
 - `mtmd.dll`
@@ -153,7 +168,7 @@ Starter artifact with:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File `
   .\Plugins\LocalMultimodalLLM\Scripts\AssembleFabStarterCore.ps1 `
   -OutputDirectory .\Saved\Releases\Fab-0.1.0-beta `
-  -ProjectRoot . -VersionLabel 0.1.0-beta-UE5.8
+  -ProjectRoot . -VersionLabel 0.1.0-beta-UE5.8.1
 ```
 
 The assembler creates one canonical ZIP whose only top-level directory is
@@ -182,8 +197,9 @@ eligibility.
    Win64. It must pass its editor, Development game, and Shipping game targets.
    The generated package contains precompiled build products; it is not the
    same thing as the lean source-package layout described below.
-2. Stage a fresh source copy of the plug-in, excluding `Intermediate` and
-   `Binaries/Win64` while retaining `Binaries/ThirdParty`.
+2. Stage a fresh source copy of the plug-in, excluding all generated
+   `Intermediate` and `Binaries` directories. Redistributable native DLLs live
+   under the clearly marked `Source/ThirdParty/*/Bin/Win64` folders.
 3. Remove the exclusions above and choose Core or Full.
 4. Run:
 

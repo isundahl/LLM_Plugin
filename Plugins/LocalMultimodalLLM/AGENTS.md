@@ -1,6 +1,6 @@
 # Local Multimodal LLM: agent integration contract
 
-This folder is a self-contained Win64 Unreal Engine 5.8 plug-in. A coding
+This folder is a self-contained Win64 Unreal Engine 5.8.1 plug-in. A coding
 agent integrating it into a game should start with `Docs/AIQuickStart.md` and
 the machine-readable `Examples/AIIntegration/integration.recipe.json`.
 

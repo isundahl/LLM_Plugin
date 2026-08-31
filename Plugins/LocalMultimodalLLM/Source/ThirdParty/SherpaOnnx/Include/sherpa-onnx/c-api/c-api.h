@@ -1,3 +1,4 @@
+// Copyright notices remain governed by the upstream license; distributed by Volley Studios, 2026.
 // sherpa-onnx/c-api/c-api.h
 //
 // Copyright (c)  2023  Xiaomi Corporation

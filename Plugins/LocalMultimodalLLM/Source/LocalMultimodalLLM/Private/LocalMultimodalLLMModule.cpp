@@ -1,3 +1,4 @@
+// Copyright 2026 Ian Sundahl, Volley Studios. SPDX-License-Identifier: Apache-2.0
 #include "LocalMultimodalLLMModule.h"
 #include "ILocalSpeechToTextBackend.h"
 #include "ILocalSpeakerEmbeddingBackend.h"
@@ -8,8 +9,10 @@
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
 #include "Speech/SherpaOnnxSpeechToTextBackend.h"
+#if LOCAL_MULTIMODAL_LLM_WITH_EXTERNAL_PROCESS_TTS
 #include "Speech/ChatterboxTurboTextToSpeechBackend.h"
 #include "Speech/NeuTTS2ETextToSpeechBackend.h"
+#endif
 
 DEFINE_LOG_CATEGORY(LogLocalMultimodalLLM);
 
@@ -140,7 +143,7 @@ void FLocalMultimodalLLMModule::StartupModule()
     }
 
     const FString RuntimeDirectory = FPaths::Combine(
-        Plugin->GetBaseDir(), TEXT("Binaries"), TEXT("ThirdParty"), TEXT("LlamaCpp"), TEXT("Win64"));
+        Plugin->GetBaseDir(), TEXT("Source"), TEXT("ThirdParty"), TEXT("LlamaCpp"), TEXT("Bin"), TEXT("Win64"));
 
     // Load the directly linked DLLs in dependency order. Backends remain
     // dynamic modules and are selected by ggml when an inference context starts.
@@ -177,7 +180,7 @@ void FLocalMultimodalLLMModule::StartupModule()
         []() { return CreateSherpaOnnxPocketTextToSpeechBackend(); });
 #endif
 
-#if PLATFORM_WINDOWS && !UE_BUILD_SHIPPING
+#if PLATFORM_WINDOWS && !UE_BUILD_SHIPPING && LOCAL_MULTIMODAL_LLM_WITH_EXTERNAL_PROCESS_TTS
     bChatterboxTtsProviderRegistered = FLocalTextToSpeechBackendRegistry::Register(TEXT("chatterbox-turbo"),
         []() { return CreateChatterboxTurboTextToSpeechBackend(); });
     bNeuTts2EProviderRegistered = FLocalTextToSpeechBackendRegistry::Register(TEXT("neutts-2e"),
@@ -204,6 +207,7 @@ void FLocalMultimodalLLMModule::ShutdownModule()
         FLocalTextToSpeechBackendRegistry::Unregister(TEXT("pocket-tts"));
         bPocketTtsProviderRegistered = false;
     }
+#if LOCAL_MULTIMODAL_LLM_WITH_EXTERNAL_PROCESS_TTS
     if (bChatterboxTtsProviderRegistered)
     {
         FLocalTextToSpeechBackendRegistry::Unregister(TEXT("chatterbox-turbo"));
@@ -214,6 +218,7 @@ void FLocalMultimodalLLMModule::ShutdownModule()
         FLocalTextToSpeechBackendRegistry::Unregister(TEXT("neutts-2e"));
         bNeuTts2EProviderRegistered = false;
     }
+#endif
 #if !UE_BUILD_SHIPPING
     FLocalSpeechToTextBackendRegistry::Unregister(TEXT("mock"));
     FLocalTextToSpeechBackendRegistry::Unregister(TEXT("mock"));

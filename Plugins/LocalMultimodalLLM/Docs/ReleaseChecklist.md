@@ -7,7 +7,7 @@ release gate below is complete.
 
 ## Local clean-room result (2026-08-13)
 
-An isolated UE 5.8 Win64 project was created with only the assembled Starter
+An isolated UE 5.8.1 Win64 project was created with only the assembled Starter
 Core directories and a minimal game module. It compiled the plug-in from the
 distributed source, passed native Gemma, Parakeet, and four-voice Pocket tests,
 then built, cooked, staged, archived, and launched a Shipping package. A

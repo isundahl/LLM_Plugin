@@ -1,7 +1,7 @@
 # AI-agent quick start
 
 This page is the shortest reliable route for a coding agent adding offline
-spoken NPCs to an Unreal Engine 5.8 Win64 project. The adjacent
+spoken NPCs to an Unreal Engine 5.8.1 Win64 project. The adjacent
 `Examples/AIIntegration/integration.recipe.json` contains the same contract in
 machine-readable form.
 

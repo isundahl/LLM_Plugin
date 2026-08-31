@@ -16,7 +16,7 @@ LlamaCpp/
 The runtime payload uses Unreal's standard plugin binaries layout:
 
 ```text
-LocalMultimodalLLM/Binaries/ThirdParty/LlamaCpp/Win64/
+LocalMultimodalLLM/Source/ThirdParty/LlamaCpp/Bin/Win64/
     |-- llama.dll
     |-- mtmd.dll
     |-- ggml.dll

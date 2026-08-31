@@ -1,9 +1,9 @@
+// Copyright 2026 Ian Sundahl, Volley Studios. SPDX-License-Identifier: Apache-2.0
 using System.IO;
 using UnrealBuildTool;
 
 public class LocalMultimodalLLM : ModuleRules
 {
-    // Copyright 2026 Ian Sundahl, Volley Studios. SPDX-License-Identifier: Apache-2.0
     public LocalMultimodalLLM(ReadOnlyTargetRules Target) : base(Target)
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
@@ -28,13 +28,28 @@ public class LocalMultimodalLLM : ModuleRules
         bEnableExceptions = false;
         bUseRTTI = false;
 
-        // Apache 2.0 Section 4 requires redistributions to preserve applicable
-        // license and NOTICE material. Stage it beside the plug-in automatically.
+        // NeuTTS and Chatterbox are optional developer integrations that launch
+        // external Python sidecars. The dedicated Fab profile removes those
+        // implementation files because Fab does not permit executables or
+        // program-launching integrations in the submitted product. Deriving the
+        // definition from the source files keeps the public repository build
+        // feature-complete while allowing the pruned Fab source to compile.
+        bool bHasExternalProcessTts =
+            File.Exists(Path.Combine(ModuleDirectory, "Private", "Speech", "ChatterboxTurboTextToSpeechBackend.cpp")) &&
+            File.Exists(Path.Combine(ModuleDirectory, "Private", "Speech", "NeuTTS2ETextToSpeechBackend.cpp"));
+        PublicDefinitions.Add("LOCAL_MULTIMODAL_LLM_WITH_EXTERNAL_PROCESS_TTS=" +
+            (bHasExternalProcessTts ? "1" : "0"));
+
+        // Direct/source distributions retain and stage their applicable notices.
+        // Fab's dedicated release profile omits external legal files at the
+        // marketplace's request, so only stage files actually present.
         foreach (string NoticeFile in new[] { "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md" })
         {
-            RuntimeDependencies.Add(
-                Path.Combine(PluginDirectory, NoticeFile),
-                StagedFileType.NonUFS);
+            string NoticePath = Path.Combine(PluginDirectory, NoticeFile);
+            if (File.Exists(NoticePath))
+            {
+                RuntimeDependencies.Add(NoticePath, StagedFileType.NonUFS);
+            }
         }
 
         foreach (string Voice in new[]
@@ -46,7 +61,7 @@ public class LocalMultimodalLLM : ModuleRules
         })
         {
             RuntimeDependencies.Add(
-                Path.Combine(PluginDirectory, "Content", "Voices", Voice),
+                Path.Combine(PluginDirectory, "Content", "LocalMultimodalLLM", "Voices", Voice),
                 StagedFileType.NonUFS);
         }
 

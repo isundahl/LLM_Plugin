@@ -1,3 +1,4 @@
+// Copyright 2026 Ian Sundahl, Volley Studios. SPDX-License-Identifier: Apache-2.0
 using System.IO;
 using UnrealBuildTool;
 
@@ -10,10 +11,10 @@ public class LlamaCpp : ModuleRules
         string IncludeDir = Path.Combine(ModuleDirectory, "Include");
         string PlatformDir = Target.Platform.ToString();
         string LibDir = Path.Combine(ModuleDirectory, "Lib", PlatformDir);
-        // Runtime DLLs live under the plugin's Binaries tree. This is the
-        // standard Unreal location for prebuilt plugin payloads and remains
-        // addressable in both Editor and packaged builds.
-        string BinDir = Path.Combine(PluginDirectory, "Binaries", "ThirdParty", "LlamaCpp", PlatformDir);
+        // Fab requires third-party libraries to remain inside Source/ThirdParty.
+        // RuntimeDependencies stages these DLLs as loose NonUFS files while the
+        // runtime adapter loads them from this deterministic plug-in path.
+        string BinDir = Path.Combine(ModuleDirectory, "Bin", PlatformDir);
 
         string[] RequiredHeaders =
         {

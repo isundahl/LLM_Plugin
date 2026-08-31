@@ -9,10 +9,10 @@ if ([string]::IsNullOrWhiteSpace($BundleRoot)) {
 }
 $root = (Resolve-Path -LiteralPath $BundleRoot).Path
 $relativeFiles = @(
-    "Plugins/LocalMultimodalLLM/Content/Voices/pocket-bill-boerst.wav",
-    "Plugins/LocalMultimodalLLM/Content/Voices/pocket-caro-davy.wav",
-    "Plugins/LocalMultimodalLLM/Content/Voices/pocket-peter-yearsley.wav",
-    "Plugins/LocalMultimodalLLM/Content/Voices/pocket-stuart-bell.wav",
+    "Plugins/LocalMultimodalLLM/Content/LocalMultimodalLLM/Voices/pocket-bill-boerst.wav",
+    "Plugins/LocalMultimodalLLM/Content/LocalMultimodalLLM/Voices/pocket-caro-davy.wav",
+    "Plugins/LocalMultimodalLLM/Content/LocalMultimodalLLM/Voices/pocket-peter-yearsley.wav",
+    "Plugins/LocalMultimodalLLM/Content/LocalMultimodalLLM/Voices/pocket-stuart-bell.wav",
     "Models/Gemma4E2B/gemma-4-e2b-it-qat.localllm.json",
     "Models/Gemma4E2B/gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf",
     "Models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming/encoder.int8.onnx",

@@ -1,3 +1,4 @@
+// Copyright 2026 Ian Sundahl, Volley Studios. SPDX-License-Identifier: Apache-2.0
 using System.IO;
 using UnrealBuildTool;
 
@@ -9,7 +10,7 @@ public class SherpaOnnx : ModuleRules
 
         string IncludeDir = Path.Combine(ModuleDirectory, "Include");
         string LibDir = Path.Combine(ModuleDirectory, "Lib", "Win64");
-        string RuntimeDir = Path.Combine(PluginDirectory, "Binaries", "ThirdParty", "SherpaOnnx", "Win64");
+        string RuntimeDir = Path.Combine(ModuleDirectory, "Bin", "Win64");
         string ImportLib = Path.Combine(LibDir, "sherpa-onnx-c-api.lib");
         string Header = Path.Combine(IncludeDir, "sherpa-onnx", "c-api", "c-api.h");
         string ApiDll = Path.Combine(RuntimeDir, "sherpa-onnx-c-api.dll");

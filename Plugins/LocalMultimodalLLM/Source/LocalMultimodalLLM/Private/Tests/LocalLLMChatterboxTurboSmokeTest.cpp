@@ -1,4 +1,5 @@
-﻿#if WITH_DEV_AUTOMATION_TESTS && PLATFORM_WINDOWS
+// Copyright 2026 Ian Sundahl, Volley Studios. SPDX-License-Identifier: Apache-2.0
+#if WITH_DEV_AUTOMATION_TESTS && PLATFORM_WINDOWS
 
 #include "Misc/AutomationTest.h"
 #include "ILocalTextToSpeechBackend.h"

@@ -13,7 +13,7 @@ only the fields marked `TODO` after the publisher account is approved.
 
 **Distribution method:** Unreal Engine Code Plugin
 
-**Engine version:** Unreal Engine 5.8
+**Engine version:** Unreal Engine 5.8 (validated with 5.8.1)
 
 **Platforms:** Win64 development and Win64 packaged games
 
@@ -41,8 +41,7 @@ cloud inference service.
 
 The Fab Starter Core download is self-contained and includes a preconfigured
 Gemma 4 E2B text model, Parakeet speech recognition, Pocket TTS, four starter
-voice references, CPU and Vulkan inference backends, matching native DLLs, and
-all applicable model/runtime notices.
+voice references, CPU and Vulkan inference backends, and matching native DLLs.
 
 ### Core features
 
@@ -59,19 +58,19 @@ all applicable model/runtime notices.
 - Configurable guard patterns, contextual speech vocabulary, rollback, and
   provider-neutral speech interfaces
 - Blueprint-facing components plus a documented public C++ API
-- Packaging validators, checksums, model notices, agent instructions, and a
-  machine-readable integration recipe
+- Checksums, agent instructions, and a machine-readable integration recipe
 
 ### Minimal integration
 
-Enable Local Multimodal LLM and Unreal's Audio Capture plug-in, compile the
+Enable Local Multimodal LLM and Unreal's built-in Audio Capture plug-in, compile the
 project once, add the Local LLM, Microphone, and Text To Speech components to a
 persistent actor, load the included model, and create one session per NPC.
 The included AI Quick Start and full User Guide document the event flow.
 
 ### Important scope
 
-This beta release supports Unreal Engine 5.8 on Win64. Starter Core includes
+This beta release supports Unreal Engine 5.8 on Win64 and was validated with
+Unreal Engine 5.8.1. Starter Core includes
 CPU and Vulkan; CUDA is a separate optional accelerator. CPU fallback works but
 can be substantially slower. Vision has an experimental C++/Blueprint path but
 requires a developer-supplied matching projector and is not part of the
@@ -82,30 +81,46 @@ validate every mutating action in Unreal code. The MetaHuman characters,
 environment, animations, facial-animation setup, Qwen, and NeuTTS shown in the
 demonstration are integration examples and are not included in this product.
 
-Original plug-in source and documentation are Apache 2.0. Bundled runtimes,
-models, and voices retain the independent licenses and notices supplied in the
-archive.
+Third-party runtime, model, and voice usage is disclosed separately through
+Fab's Third Party Software Declaration process.
 
-## Technical information
+## Technical information (copy this complete block into Fab)
 
-- Product type: Unreal Engine C++ Code Plugin
-- Version: 0.1.0 beta
-- Engine compatibility: 5.8
-- Supported development platform: Win64
-- Supported target platform: Win64
-- Network required at runtime: No
-- Python required at runtime: No
-- Blueprint-only projects: one source compile is required after installation
-- Built-in dependency: Unreal Engine Audio Capture plug-in
-- Included text model: Gemma 4 E2B IT QAT, Q4 GGUF
-- Included STT: Parakeet Unified English 0.6B INT8
-- Included TTS: Pocket TTS INT8 with four CC0 starter references
-- Included acceleration: Vulkan and CPU variants
-- Optional acceleration: CUDA 12 module, distributed separately
-- Archive size: approximately 3.32 GiB
-- Source code included: Yes
-- Demo map/assets included: No
-- Documentation included: Yes
+**Features:** Local GGUF inference; streamed text; isolated multi-character
+sessions and memory; native push-to-talk/VAD; Parakeet STT; Pocket TTS;
+Blueprint-facing character sheets, relationship context, recipient routing,
+grounded lore, rollback, and allow-listed Unreal tool calls.
+
+**Code Modules:**
+
+- `LocalMultimodalLLM` — Runtime
+- `LlamaCpp` — External
+- `SherpaOnnx` — External
+
+**Number of Blueprints:** 0 (the supplied C++ components, events, functions,
+data assets, and settings are exposed for use in customer Blueprints)
+
+**Number of C++ Classes:** 11 reflected `UCLASS` types
+
+**Network Replicated:** No
+
+**Supported Development Platforms:** Windows: Yes; Mac: No
+
+**Supported Target Build Platforms:** Win64
+
+**Documentation Link:** https://github.com/isundahl/LLM_Plugin/blob/main/Plugins/LocalMultimodalLLM/Docs/UserGuide.md
+
+**Example Project:** Not included
+
+**Important/Additional Notes:** Unreal Engine 5.8 code plug-in, validated with
+5.8.1. Requires Unreal Engine's built-in Audio Capture plug-in for microphone
+input. One source compile is required after installation. Starter Core includes
+Gemma 4 E2B IT QAT Q4 GGUF, Parakeet Unified English 0.6B INT8, Pocket TTS
+INT8 with four starter references, and CPU/Vulkan inference. Runtime network
+access and Python are not required. CUDA 12 is a separate optional accelerator.
+CPU fallback can be substantially slower. Vision is experimental and requires
+a developer-supplied matching projector. The archive is approximately 3.32
+GiB and includes no demo map or demonstration assets.
 
 ## Suggested tags
 
@@ -132,13 +147,20 @@ speech, function calling, character memory, and Unreal Engine.
 
 ## Version notes for reviewers
 
-Initial beta release for Unreal Engine 5.8 Win64. The supplied project-file ZIP
+Initial beta release for Unreal Engine 5.8 Win64, validated with 5.8.1. The supplied project-file ZIP
 contains exactly one self-contained code plug-in folder. It includes source,
-Config, Content, Resources, native CPU/Vulkan and speech runtimes, the approved
-Gemma/Parakeet/Pocket starter weights, four starter voices, checksums, and all
-license/NOTICE material. It contains no password, CUDA payload, Python runtime,
-test recordings, MetaHumans, demo environment, Intermediate directory, PDBs,
-or project-specific assets.
+Config, Content, Resources, native CPU/Vulkan and speech runtimes under the
+clearly marked `Source/ThirdParty` folders, the approved
+Gemma/Parakeet/Pocket starter weights, four starter voices, and checksums. All
+plug-in assets are beneath the single `Content/LocalMultimodalLLM` pack folder.
+Per Fab review requirements, the marketplace archive does not contain external
+EULA, license, notice, privacy/policy, or conduct files; third-party usage is
+declared through Fab's separate declaration form. It contains no password,
+top-level `Binaries`, `Build`,
+`Intermediate`, or `Saved` directory, CUDA payload, Python runtime, Python
+sidecar provider source, PowerShell scripts, test recordings, maintainer
+automation-test sources, MetaHumans, demo environment, PDBs, or
+project-specific assets.
 
 Expected SHA-256 for the submitted ZIP must match its adjacent `.sha256` file.
 The direct download must work without a host login or access request.
@@ -161,4 +183,25 @@ Add this disclaimer to an image caption or the description:
 
 > Demonstration environment, MetaHumans, animations, facial-animation setup,
 > and optional model/provider stacks are not included.
+
+## Third-party software declaration worksheet
+
+Fab separately requires the publisher to submit its Third Party Software
+Declaration form when **This product uses third party software** is selected.
+Use the public source repository's `THIRD_PARTY_NOTICES.md` and the publisher's
+model records as the declaration inventory. These records are not copied into
+the Fab product archive. The v0.1 Starter Core submission includes:
+
+- llama.cpp / ggml / libmtmd, pinned commit `2969d6d15`, MIT license;
+- sherpa-onnx `1.13.2`, Apache 2.0;
+- ONNX Runtime, MIT;
+- Gemma 4 E2B IT QAT GGUF, Apache 2.0;
+- Parakeet Unified English 0.6B INT8, NVIDIA Open Model License;
+- Pocket TTS INT8 model assets, CC BY 4.0;
+- four Voice-Zero reference recordings, CC0.
+
+CUDA, NeuTTS, Chatterbox, EARS, Expresso, MetaHumans, and the demonstration
+environment are not included in Starter Core. Complete Fab's form at
+https://epicgames.formstack.com/forms/third_party_software_declaration_form and
+retain the confirmation with the release records before resubmitting.
 

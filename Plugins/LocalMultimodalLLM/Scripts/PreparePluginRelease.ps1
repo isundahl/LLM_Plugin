@@ -6,7 +6,7 @@ param(
     [string]$OutputPath,
 
     [Parameter()]
-    [ValidateSet("Core", "Full")]
+    [ValidateSet("Core", "Full", "Fab")]
     [string]$Profile = "Full"
 )
 
@@ -34,17 +34,58 @@ foreach ($directory in @("Config", "Content", "Docs", "Examples", "Resources", "
     Copy-Item -LiteralPath (Join-Path $source $directory) -Destination $destination -Recurse
 }
 
-$thirdPartyBinaries = Join-Path $source "Binaries/ThirdParty"
-if (Test-Path -LiteralPath $thirdPartyBinaries -PathType Container) {
-    $binaryDestination = Join-Path $destination "Binaries"
-    New-Item -ItemType Directory -Path $binaryDestination | Out-Null
-    Copy-Item -LiteralPath $thirdPartyBinaries -Destination $binaryDestination -Recurse
+# Automation tests are maintainer-only. Excluding them keeps the customer
+# source package lean and prevents Unreal's generated Intermediate filenames
+# from exceeding Windows path limits on deeply nested reviewer machines.
+$testSources = Join-Path $destination "Source/LocalMultimodalLLM/Private/Tests"
+if (Test-Path -LiteralPath $testSources -PathType Container) {
+    Remove-Item -LiteralPath $testSources -Recurse -Force
 }
 
-if ($Profile -eq "Core") {
-    $llamaRuntime = Join-Path $destination "Binaries/ThirdParty/LlamaCpp/Win64"
+if ($Profile -in @("Core", "Fab")) {
+    $llamaRuntime = Join-Path $destination "Source/ThirdParty/LlamaCpp/Bin/Win64"
     foreach ($cudaFile in @("ggml-cuda.dll", "cudart64_12.dll", "cublas64_12.dll", "cublasLt64_12.dll")) {
         $candidate = Join-Path $llamaRuntime $cudaFile
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+            Remove-Item -LiteralPath $candidate -Force
+        }
+    }
+}
+
+# Fab requires the license selected on the listing to be authoritative and does
+# not allow external EULA, licensing, conduct, or policy files inside the
+# uploaded product. The public repository and non-Fab release profiles retain
+# the full legal inventory; only this dedicated marketplace artifact omits it.
+if ($Profile -eq "Fab") {
+    foreach ($relative in @(
+        "LICENSE",
+        "NOTICE",
+        "THIRD_PARTY_NOTICES.md",
+        "Docs/Attribution.md",
+        "Docs/Privacy.md",
+        "Source/ThirdParty/LlamaCpp/LICENSE",
+        "Source/ThirdParty/SherpaOnnx/LICENSE",
+        "Source/ThirdParty/SherpaOnnx/ONNXRUNTIME-LICENSE"
+    )) {
+        $candidate = Join-Path $destination $relative
+        if (Test-Path -LiteralPath $candidate) {
+            Remove-Item -LiteralPath $candidate -Force
+        }
+    }
+
+    # Fab prohibits executable/program-launching integrations. Preserve these
+    # optional Python-sidecar providers in the public source repository, but do
+    # not submit their implementations in the marketplace build. The runtime
+    # module derives LOCAL_MULTIMODAL_LLM_WITH_EXTERNAL_PROCESS_TTS from the
+    # presence of these source files, so the pruned source remains compilable
+    # and continues to provide native Pocket TTS.
+    foreach ($relative in @(
+        "Source/LocalMultimodalLLM/Private/Speech/ChatterboxTurboTextToSpeechBackend.cpp",
+        "Source/LocalMultimodalLLM/Private/Speech/ChatterboxTurboTextToSpeechBackend.h",
+        "Source/LocalMultimodalLLM/Private/Speech/NeuTTS2ETextToSpeechBackend.cpp",
+        "Source/LocalMultimodalLLM/Private/Speech/NeuTTS2ETextToSpeechBackend.h"
+    )) {
+        $candidate = Join-Path $destination $relative
         if (Test-Path -LiteralPath $candidate -PathType Leaf) {
             Remove-Item -LiteralPath $candidate -Force
         }
@@ -56,6 +97,15 @@ if ($Profile -eq "Core") {
     -PluginPath $destination -Profile $Profile
 if ($LASTEXITCODE -ne 0) {
     throw "Prepared release candidate failed distribution validation"
+}
+
+# Maintainer PowerShell automation is used to assemble and validate the
+# release, not by the installed runtime. Never place it in the Fab payload.
+if ($Profile -eq "Fab") {
+    $stagedScripts = Join-Path $destination "Scripts"
+    if (Test-Path -LiteralPath $stagedScripts -PathType Container) {
+        Remove-Item -LiteralPath $stagedScripts -Recurse -Force
+    }
 }
 
 $bytes = (Get-ChildItem -LiteralPath $destination -File -Recurse | Measure-Object Length -Sum).Sum

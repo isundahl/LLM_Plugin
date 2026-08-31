@@ -282,7 +282,7 @@ public:
         if (const TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("LocalMultimodalLLM")))
         {
             const FString RuntimeDirectory = FPaths::Combine(
-                Plugin->GetBaseDir(), TEXT("Binaries"), TEXT("ThirdParty"), TEXT("LlamaCpp"), TEXT("Win64"));
+                Plugin->GetBaseDir(), TEXT("Source"), TEXT("ThirdParty"), TEXT("LlamaCpp"), TEXT("Bin"), TEXT("Win64"));
             const std::string RuntimeUtf8 = ToUtf8(RuntimeDirectory);
             ggml_backend_load_all_from_path(RuntimeUtf8.c_str());
         }

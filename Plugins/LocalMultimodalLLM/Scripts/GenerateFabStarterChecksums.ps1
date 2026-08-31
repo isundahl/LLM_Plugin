@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"
 $root = (Resolve-Path -LiteralPath $PluginPath).Path
 $relativeFiles = [System.Collections.Generic.List[string]]::new()
 
-foreach ($directory in @("Models", "ModelLicenses")) {
+foreach ($directory in @("Models")) {
     $absolute = Join-Path $root $directory
     if (-not (Test-Path -LiteralPath $absolute -PathType Container)) {
         throw "Cannot hash missing Fab Starter directory: $directory"
@@ -20,10 +20,10 @@ foreach ($directory in @("Models", "ModelLicenses")) {
 }
 
 foreach ($voice in @(
-    "Content/Voices/pocket-bill-boerst.wav",
-    "Content/Voices/pocket-caro-davy.wav",
-    "Content/Voices/pocket-peter-yearsley.wav",
-    "Content/Voices/pocket-stuart-bell.wav"
+    "Content/LocalMultimodalLLM/Voices/pocket-bill-boerst.wav",
+    "Content/LocalMultimodalLLM/Voices/pocket-caro-davy.wav",
+    "Content/LocalMultimodalLLM/Voices/pocket-peter-yearsley.wav",
+    "Content/LocalMultimodalLLM/Voices/pocket-stuart-bell.wav"
 )) {
     $relativeFiles.Add($voice)
 }

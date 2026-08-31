@@ -1,3 +1,4 @@
+// Copyright 2026 Ian Sundahl, Volley Studios. SPDX-License-Identifier: Apache-2.0
 #include "Speech/SherpaOnnxSpeechToTextBackend.h"
 #include "ILocalSpeechToTextBackend.h"
 
@@ -249,7 +250,7 @@ bool EnsureSherpaOnnxRuntimeLoaded()
     const TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("LocalMultimodalLLM"));
     if (!Plugin.IsValid()) return false;
     const FString RuntimeDirectory = FPaths::Combine(
-        Plugin->GetBaseDir(), TEXT("Binaries"), TEXT("ThirdParty"), TEXT("SherpaOnnx"), TEXT("Win64"));
+        Plugin->GetBaseDir(), TEXT("Source"), TEXT("ThirdParty"), TEXT("SherpaOnnx"), TEXT("Bin"), TEXT("Win64"));
     FPlatformProcess::PushDllDirectory(*RuntimeDirectory);
     for (const TCHAR* DllName : {TEXT("onnxruntime.dll"), TEXT("onnxruntime_providers_shared.dll"), TEXT("sherpa-onnx-c-api.dll")})
     {

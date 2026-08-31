@@ -408,7 +408,7 @@ Speaker enrollment and verification are optional. Do not enable rejection until 
 
 For a commercially reusable CC0 Pocket reference, select `pocket-caro-davy`,
 `pocket-bill-boerst`, `pocket-peter-yearsley`, or `pocket-stuart-bell`. Their
-plugin-relative paths follow `Plugin:/Content/Voices/<voice-id>.wav`. All four
+plugin-relative paths follow `Plugin:/Content/LocalMultimodalLLM/Voices/<voice-id>.wav`. All four
 are CC0 Voice-Zero recordings staged with the plugin. EARS voices are
 non-commercial benchmark material and must not be shipped.
 

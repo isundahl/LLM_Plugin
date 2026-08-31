@@ -1,3 +1,4 @@
+// Copyright notices remain governed by the upstream license; distributed by Volley Studios, 2026.
 #ifndef MTMD_H
 #define MTMD_H
 

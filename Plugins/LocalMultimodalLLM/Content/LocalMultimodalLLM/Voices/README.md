@@ -5,10 +5,10 @@ selected with plugin-relative paths:
 
 | Voice ID | Path | Presentation |
 | --- | --- | --- |
-| `pocket-caro-davy` | `Plugin:/Content/Voices/pocket-caro-davy.wav` | Female |
-| `pocket-bill-boerst` | `Plugin:/Content/Voices/pocket-bill-boerst.wav` | Male |
-| `pocket-peter-yearsley` | `Plugin:/Content/Voices/pocket-peter-yearsley.wav` | Male |
-| `pocket-stuart-bell` | `Plugin:/Content/Voices/pocket-stuart-bell.wav` | Male |
+| `pocket-caro-davy` | `Plugin:/Content/LocalMultimodalLLM/Voices/pocket-caro-davy.wav` | Female |
+| `pocket-bill-boerst` | `Plugin:/Content/LocalMultimodalLLM/Voices/pocket-bill-boerst.wav` | Male |
+| `pocket-peter-yearsley` | `Plugin:/Content/LocalMultimodalLLM/Voices/pocket-peter-yearsley.wav` | Male |
+| `pocket-stuart-bell` | `Plugin:/Content/LocalMultimodalLLM/Voices/pocket-stuart-bell.wav` | Male |
 
 All four recordings come from the Voice-Zero selection in Kyutai's `tts-voices`
 repository and are released under CC0. CC0 does not require attribution, but

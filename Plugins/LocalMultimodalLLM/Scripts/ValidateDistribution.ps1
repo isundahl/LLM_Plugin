@@ -3,7 +3,7 @@ param(
     [string]$PluginPath,
 
     [Parameter()]
-    [ValidateSet("Core", "Full")]
+    [ValidateSet("Core", "Full", "Fab")]
     [string]$Profile = "Full"
 )
 
@@ -23,26 +23,30 @@ function Require-File([string]$RelativePath) {
 foreach ($path in @(
     "LocalMultimodalLLM.uplugin",
     "README.md",
-    "LICENSE",
-    "NOTICE",
-    "THIRD_PARTY_NOTICES.md",
     "AGENTS.md",
     "llms.txt",
+    "Config/FilterPlugin.ini",
     "Resources/Icon128.png",
-    "Source/ThirdParty/SherpaOnnx/ONNXRUNTIME-LICENSE",
-    "Source/ThirdParty/LlamaCpp/LICENSE",
-    "Source/ThirdParty/SherpaOnnx/LICENSE",
     "Source/ThirdParty/LlamaCpp/Lib/Win64/llama.lib",
     "Source/ThirdParty/LlamaCpp/Lib/Win64/mtmd.lib",
     "Source/ThirdParty/LlamaCpp/Lib/Win64/ggml.lib",
     "Source/ThirdParty/LlamaCpp/Lib/Win64/ggml-base.lib",
-    "Content/Voices/README.md",
-    "Content/Voices/pocket-caro-davy.wav",
-    "Content/Voices/pocket-bill-boerst.wav",
-    "Content/Voices/pocket-peter-yearsley.wav",
-    "Content/Voices/pocket-stuart-bell.wav"
+    "Content/LocalMultimodalLLM/Voices/README.md",
+    "Content/LocalMultimodalLLM/Voices/pocket-caro-davy.wav",
+    "Content/LocalMultimodalLLM/Voices/pocket-bill-boerst.wav",
+    "Content/LocalMultimodalLLM/Voices/pocket-peter-yearsley.wav",
+    "Content/LocalMultimodalLLM/Voices/pocket-stuart-bell.wav"
 )) {
     Require-File $path
+}
+
+if ($Profile -ne "Fab") {
+    foreach ($path in @(
+        "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md",
+        "Source/ThirdParty/SherpaOnnx/ONNXRUNTIME-LICENSE",
+        "Source/ThirdParty/LlamaCpp/LICENSE",
+        "Source/ThirdParty/SherpaOnnx/LICENSE"
+    )) { Require-File $path }
 }
 
 $noticePath = Join-Path $plugin "NOTICE"
@@ -63,9 +67,29 @@ if (Test-Path -LiteralPath $descriptorPath -PathType Leaf) {
         $descriptorText -notmatch [regex]::Escape("Volley Studios")) {
         $errors.Add("Plug-in metadata does not identify Ian Sundahl and Volley Studios")
     }
+    try {
+        $descriptor = $descriptorText | ConvertFrom-Json
+        if ($descriptor.EngineVersion -ne "5.8") {
+            $errors.Add("EngineVersion must use Fab's base engine value 5.8 (not the installed patch version)")
+        }
+        foreach ($module in @($descriptor.Modules)) {
+            if (-not $module.PlatformAllowList -or "Win64" -notin @($module.PlatformAllowList)) {
+                $errors.Add("Module '$($module.Name)' must include Win64 in PlatformAllowList")
+            }
+        }
+        if (-not (@($descriptor.Plugins) | Where-Object { $_.Name -eq "AudioCapture" -and $_.Enabled })) {
+            $errors.Add("The required built-in AudioCapture dependency is not enabled in the descriptor")
+        }
+        if ($descriptor.Description -notmatch "Audio Capture") {
+            $errors.Add("The descriptor description must disclose the Audio Capture dependency")
+        }
+    }
+    catch {
+        $errors.Add("Invalid plug-in descriptor JSON: $($_.Exception.Message)")
+    }
 }
 
-$llamaRuntime = "Binaries/ThirdParty/LlamaCpp/Win64"
+$llamaRuntime = "Source/ThirdParty/LlamaCpp/Bin/Win64"
 foreach ($dll in @(
     "llama.dll", "mtmd.dll", "ggml.dll", "ggml-base.dll",
     "ggml-cpu-x64.dll", "ggml-cpu-sse42.dll",
@@ -84,12 +108,12 @@ if ($Profile -eq "Full") {
 }
 
 foreach ($dll in @("sherpa-onnx-c-api.dll", "onnxruntime.dll", "onnxruntime_providers_shared.dll")) {
-    Require-File "Binaries/ThirdParty/SherpaOnnx/Win64/$dll"
+    Require-File "Source/ThirdParty/SherpaOnnx/Bin/Win64/$dll"
 }
 Require-File "Source/ThirdParty/SherpaOnnx/Lib/Win64/sherpa-onnx-c-api.lib"
 
 $forbiddenDirectories = Get-ChildItem -LiteralPath $plugin -Directory -Recurse -Force |
-    Where-Object { $_.Name -in @("Intermediate", "__pycache__", ".venv", "venv") }
+    Where-Object { $_.Name -in @("Binaries", "Build", "Intermediate", "Saved", "__pycache__", ".venv", "venv") }
 foreach ($directory in $forbiddenDirectories) {
     $errors.Add("Generated/development directory present: $($directory.FullName.Substring($plugin.Length + 1))")
 }
@@ -106,7 +130,6 @@ foreach ($file in $forbiddenFiles) {
 foreach ($requiredDoc in @(
     "Docs/UserGuide.md",
     "Docs/AIQuickStart.md",
-    "Docs/Privacy.md",
     "Docs/Packaging.md",
     "Docs/StarterModels.md",
     "Docs/VisionDevelopment.md",
@@ -115,6 +138,7 @@ foreach ($requiredDoc in @(
 )) {
     Require-File $requiredDoc
 }
+if ($Profile -ne "Fab") { Require-File "Docs/Privacy.md" }
 Require-File "Examples/AIIntegration/integration.recipe.json"
 
 $restrictedVoiceFiles = Get-ChildItem -LiteralPath $plugin -File -Recurse -Force |
@@ -126,11 +150,51 @@ foreach ($file in $restrictedVoiceFiles) {
     $errors.Add("Restricted or unapproved reference voice present: $($file.FullName.Substring($plugin.Length + 1))")
 }
 
-if ($Profile -eq "Core") {
+$codeFiles = Get-ChildItem -LiteralPath (Join-Path $plugin "Source") -File -Recurse -Force |
+    Where-Object { $_.Name -match '\.(h|hpp|c|cc|cpp|cs)$' }
+foreach ($file in $codeFiles) {
+    $firstLine = Get-Content -LiteralPath $file.FullName -TotalCount 1
+    if ($firstLine -notmatch "Volley Studios" -or $firstLine -notmatch "2026") {
+        $errors.Add("Source file is missing the publisher/year notice on its first line: $($file.FullName.Substring($plugin.Length + 1))")
+    }
+}
+
+foreach ($file in Get-ChildItem -LiteralPath $plugin -File -Recurse -Force) {
+    $relative = "LocalMultimodalLLM/" + $file.FullName.Substring($plugin.Length + 1).Replace("\", "/")
+    if ($relative.Length -gt 170) {
+        $errors.Add("Fab path exceeds 170 characters ($($relative.Length)): $relative")
+    }
+}
+
+if ($Profile -in @("Core", "Fab")) {
     foreach ($dll in @("ggml-cuda.dll", "cudart64_12.dll", "cublas64_12.dll", "cublasLt64_12.dll")) {
         if (Test-Path -LiteralPath (Join-Path $plugin "$llamaRuntime/$dll")) {
             $errors.Add("CUDA file is present in Core profile: $dll")
         }
+    }
+}
+
+$contentRoot = Join-Path $plugin "Content"
+if (Test-Path -LiteralPath $contentRoot -PathType Container) {
+    $contentChildren = @(Get-ChildItem -LiteralPath $contentRoot -Force)
+    foreach ($child in $contentChildren) {
+        if (-not $child.PSIsContainer -or $child.Name -ne "LocalMultimodalLLM") {
+            $errors.Add("Content must contain only the LocalMultimodalLLM pack folder; found: $($child.Name)")
+        }
+    }
+}
+
+if ($Profile -eq "Fab") {
+    $forbiddenLegalFiles = Get-ChildItem -LiteralPath $plugin -File -Recurse -Force | Where-Object {
+        $_.Name -match '(?i)(^|[-_])(license|licence|eula|notice|privacy|policy|conduct)([-_.]|$)' -or
+        $_.Name -match '(?i)^copying([-.].*)?$' -or
+        $_.Name -match '(?i)^third.party.notices'
+    }
+    foreach ($file in $forbiddenLegalFiles) {
+        $errors.Add("External license/policy file is not allowed in the Fab profile: $($file.FullName.Substring($plugin.Length + 1))")
+    }
+    if (Test-Path -LiteralPath (Join-Path $plugin "ModelLicenses")) {
+        $errors.Add("ModelLicenses is not allowed in the Fab profile; declarations are submitted separately to Fab")
     }
 }
 

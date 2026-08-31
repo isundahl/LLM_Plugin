@@ -14,7 +14,7 @@ provided model assets. This file is an inventory, not legal advice.
 - Pinned source commit: `2969d6d15`
 - Reported ggml version: `0.16.0`
 - License copy: `Source/ThirdParty/LlamaCpp/LICENSE`
-- Runtime: `Binaries/ThirdParty/LlamaCpp/Win64`
+- Runtime: `Source/ThirdParty/LlamaCpp/Bin/Win64`
 
 The development runtime includes CPU, Vulkan, and CUDA backend modules. CUDA
 runtime redistribution must comply with the applicable NVIDIA terms.
@@ -24,7 +24,7 @@ runtime redistribution must comply with the applicable NVIDIA terms.
 - Pinned release: `1.13.2`
 - License copy: `Source/ThirdParty/SherpaOnnx/LICENSE`
 - ONNX Runtime notice/license files are retained beside the imported SDK
-- Runtime: `Binaries/ThirdParty/SherpaOnnx/Win64`
+- Runtime: `Source/ThirdParty/SherpaOnnx/Bin/Win64`
 
 ## Development/demo assets not bundled
 
@@ -46,10 +46,10 @@ other demo assets are not included and retain independent terms.
 
 ### Bundled Pocket reference voices
 
-`Content/Voices/pocket-caro-davy.wav`,
-`Content/Voices/pocket-bill-boerst.wav`,
-`Content/Voices/pocket-peter-yearsley.wav`, and
-`Content/Voices/pocket-stuart-bell.wav` come from the Voice-Zero selection in
+`Content/LocalMultimodalLLM/Voices/pocket-caro-davy.wav`,
+`Content/LocalMultimodalLLM/Voices/pocket-bill-boerst.wav`,
+`Content/LocalMultimodalLLM/Voices/pocket-peter-yearsley.wav`, and
+`Content/LocalMultimodalLLM/Voices/pocket-stuart-bell.wav` come from the Voice-Zero selection in
 Kyutai's `tts-voices` repository. Kyutai declares the Voice-Zero recordings
 CC0. Attribution is not required, but this notice preserves provenance:
 
