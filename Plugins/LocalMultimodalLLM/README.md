@@ -7,8 +7,7 @@ offline character dialogue. It embeds llama.cpp for text generation, exposes
 isolated multi-character sessions, and provides provider-neutral speech input
 and output components.
 
-The source tree is currently the `0.2.0-dev` line; the latest packaged Fab
-release remains `0.1.0-beta`. Begin with the
+The current beta is `0.2.0-beta`. Begin with the
 [User Guide](Docs/UserGuide.md), then use the
 [Release and Packaging Guide](Docs/Packaging.md) before distributing a build.
 Coding agents can use the concise [AI-agent Quick Start](Docs/AIQuickStart.md)
@@ -120,20 +119,19 @@ default pack. MTP awaits an implemented speculative runtime. Vision remains an
 available development feature for projects that supply and validate their own
 matching projector.
 
-### Public v0.1.0-beta archives
+### Public v0.2.0-beta archives
 
-- [Fab Starter Core (self-contained)](https://downloads.volleyballersvr.com/LocalMultimodalLLM-0.1.0-beta-UE5.8.1-Fab-Starter-Core-Win64.zip)
-- [CUDA 12 Accelerator (optional NVIDIA add-on)](https://downloads.volleyballersvr.com/supplementary/v0.1.0-beta/LocalMultimodalLLM-0.1.0-beta-CUDA12-Accelerator-Win64.zip)
-- [Plug-in Core (without model weights)](https://downloads.volleyballersvr.com/supplementary/v0.1.0-beta/LocalMultimodalLLM-0.1.0-beta-UE5.8.1-Plugin-Core-Win64.zip)
-- [Starter Model Pack (models only)](https://downloads.volleyballersvr.com/supplementary/v0.1.0-beta/LocalMultimodalLLM-0.1.0-beta-Starter-Model-Pack.zip)
-- [Supplementary SHA-256 checksums](https://downloads.volleyballersvr.com/supplementary/v0.1.0-beta/SUPPLEMENTARY_SHA256SUMS.txt)
+- [Fab Starter Core (self-contained)](https://downloads.volleyballersvr.com/LocalMultimodalLLM-0.2.0-beta-UE5.8-Fab-Starter-Core-Win64.zip)
+- [CUDA 12 Accelerator (optional NVIDIA add-on)](https://downloads.volleyballersvr.com/supplementary/v0.2.0-beta/LocalMultimodalLLM-0.2.0-beta-CUDA12-Accelerator-Win64.zip)
+- [Plug-in Core (without model weights)](https://downloads.volleyballersvr.com/supplementary/v0.2.0-beta/LocalMultimodalLLM-0.2.0-beta-UE5.8-Plugin-Core-Win64.zip)
+- [Starter Model Pack (models only)](https://downloads.volleyballersvr.com/supplementary/v0.2.0-beta/LocalMultimodalLLM-0.2.0-beta-Starter-Model-Pack.zip)
+- [Supplementary SHA-256 checksums](https://downloads.volleyballersvr.com/supplementary/v0.2.0-beta/SUPPLEMENTARY_SHA256SUMS.txt)
 
 The modular Plug-in Core and Starter Model Pack are alternatives to downloading
 Starter Core, not additional requirements. The CUDA archive is the optional
 accelerator installed over an existing Core or Starter Core layout.
 
-**Pocket TTS v0.1 archive limitation:** the published v0.1 package initializes
-one reference voice per Text To Speech component. The v0.2 development API adds
+**Resolved in v0.2:** Pocket TTS now supports
 `Config.Voices`, per-request voice switching, per-voice prewarming, and a shared
 Pocket model runtime. Existing single-voice Blueprints remain compatible.
 

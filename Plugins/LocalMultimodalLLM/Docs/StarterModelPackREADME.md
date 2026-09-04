@@ -1,7 +1,7 @@
 # Local Multimodal LLM Starter Model Pack
 
-This optional model-only package accompanies Local Multimodal LLM 0.1.0-beta
-for Unreal Engine 5.8.1 on Win64. It contains the preconfigured default model
+This optional model-only package accompanies Local Multimodal LLM 0.2.0-beta
+for Unreal Engine 5.8 on Win64. It contains the preconfigured default model
 stack:
 
 - Gemma 4 E2B IT QAT `UD-Q4_K_XL` for local text generation

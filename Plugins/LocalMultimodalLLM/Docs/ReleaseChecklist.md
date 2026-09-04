@@ -1,9 +1,19 @@
-# Version 1 release checklist
+# Release checklist
 
 Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
 
 Do not rename the descriptor to `1.0.0` or clear its beta flag until every
 release gate below is complete.
+
+## v0.2 beta result (2026-09-04)
+
+- The automatic two-character Router/Character Quick Start was exercised in
+  PIE with distinct character sheets and Pocket voices.
+- Unreal Engine 5.8 `BuildPlugin` passed Editor Development, Game Development,
+  and Game Shipping Win64 targets.
+- Router Blueprint surface, existing Blueprint event compatibility, and
+  provider-neutral TTS automation tests passed in an isolated host project.
+- A clean Full source candidate passed `ValidateDistribution.ps1`.
 
 ## Local clean-room result (2026-08-13)
 

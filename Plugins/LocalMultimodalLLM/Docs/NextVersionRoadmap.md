@@ -4,9 +4,9 @@ Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
 
 This roadmap deliberately prioritizes reliability and a small core over accumulating providers and features. Complete the release gate before adding broad new capability.
 
-## v0.2 development status
+## v0.2 beta status
 
-The first v0.2 architecture milestone is implemented on the development branch:
+The first v0.2 architecture milestone is implemented:
 
 - one provider-neutral `Config.Voices` catalog for character voice IDs;
 - request-level voice and reference resolution across Pocket, NeuTTS-2E, and Chatterbox;
@@ -23,9 +23,10 @@ The first v0.2 architecture milestone is implemented on the development branch:
 - automatic validated-text-to-speech routing, removing manual `OnTextDelta`,
   request construction, and `Queue Speech` wiring from the Starter graph.
 
-Before packaging v0.2, add a two-character Blueprint acceptance scene that
-alternates voices repeatedly, verifies spatial routing and interruption, and
-measures memory to confirm that only one Pocket model runtime is resident.
+The two-character Quick Start acceptance test has exercised automatic spatial
+routing, isolated sessions, alternating bundled Pocket voices, and automatic
+speech output. The implementation shares one Pocket runtime for compatible
+components and serializes synthesis through that shared runtime.
 
 ## Release gate: prove v1 outside the development project
 

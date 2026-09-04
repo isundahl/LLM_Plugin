@@ -1,6 +1,6 @@
 # Fab listing worksheet
 
-This is copy-ready publisher material for Local Multimodal LLM v0.1.0. Replace
+This is copy-ready publisher material for Local Multimodal LLM v0.2.0. Replace
 only the fields marked `TODO` after the publisher account is approved.
 
 ## Product identity
@@ -13,7 +13,7 @@ only the fields marked `TODO` after the publisher account is approved.
 
 **Distribution method:** Unreal Engine Code Plugin
 
-**Engine version:** Unreal Engine 5.8 (validated with 5.8.1)
+**Engine version:** Unreal Engine 5.8
 
 **Platforms:** Win64 development and Win64 packaged games
 
@@ -47,6 +47,8 @@ voice references, CPU and Vulkan inference backends, and matching native DLLs.
 
 - Manifest-driven GGUF discovery and local llama.cpp inference
 - One loaded model with isolated sessions and memory for multiple characters
+- Automatic character registration, session creation, recipient selection,
+  per-character voice selection, and spoken-response routing
 - Streamed subtitles and sentence-level speech queuing
 - Native push-to-talk or optional voice-activity detection
 - Native Parakeet STT and Pocket TTS through sherpa-onnx
@@ -62,19 +64,20 @@ voice references, CPU and Vulkan inference backends, and matching native DLLs.
 
 ### Minimal integration
 
-Enable Local Multimodal LLM and Unreal's built-in Audio Capture plug-in, compile the
-project once, add the Local LLM, Microphone, and Text To Speech components to a
-persistent actor, load the included model, and create one session per NPC.
-The included AI Quick Start and full User Guide document the event flow.
+Enable Local Multimodal LLM and Unreal's built-in Audio Capture plug-in and
+compile the project once. Add one Local LLM Conversation Router to a persistent
+manager, add one Local LLM Character component and character sheet to each NPC,
+then connect push-to-talk Pressed and Released to the router. Model loading,
+character registration, isolated sessions, voice selection, and speech queuing
+are automatic with the Starter defaults.
 
 ### Important scope
 
-This beta release supports Unreal Engine 5.8 on Win64 and was validated with
-Unreal Engine 5.8.1. Starter Core includes
+This beta release supports Unreal Engine 5.8 on Win64. Starter Core includes
 CPU and Vulkan; CUDA is a separate optional accelerator. CPU fallback works but
 can be substantially slower. Vision has an experimental C++/Blueprint path but
 requires a developer-supplied matching projector and is not part of the
-preconfigured starter stack. MTP speculative decoding is not enabled in v0.1.
+preconfigured starter stack. MTP speculative decoding is not enabled in v0.2.
 
 Local models remain nondeterministic. Games must keep authoritative state and
 validate every mutating action in Unreal code. The MetaHuman characters,
@@ -100,7 +103,7 @@ grounded lore, rollback, and allow-listed Unreal tool calls.
 **Number of Blueprints:** 0 (the supplied C++ components, events, functions,
 data assets, and settings are exposed for use in customer Blueprints)
 
-**Number of C++ Classes:** 11 reflected `UCLASS` types
+**Number of C++ Classes:** 13 reflected `UCLASS` types
 
 **Network Replicated:** No
 
@@ -112,8 +115,8 @@ data assets, and settings are exposed for use in customer Blueprints)
 
 **Example Project:** Not included
 
-**Important/Additional Notes:** Unreal Engine 5.8 code plug-in, validated with
-5.8.1. Requires Unreal Engine's built-in Audio Capture plug-in for microphone
+**Important/Additional Notes:** Unreal Engine 5.8 code plug-in. Requires
+Unreal Engine's built-in Audio Capture plug-in for microphone
 input. One source compile is required after installation. Starter Core includes
 Gemma 4 E2B IT QAT Q4 GGUF, Parakeet Unified English 0.6B INT8, Pocket TTS
 INT8 with four starter references, and CPU/Vulkan inference. Runtime network
@@ -147,7 +150,7 @@ speech, function calling, character memory, and Unreal Engine.
 
 ## Version notes for reviewers
 
-Initial beta release for Unreal Engine 5.8 Win64, validated with 5.8.1. The supplied project-file ZIP
+Version 0.2 beta update for Unreal Engine 5.8 Win64. The supplied project-file ZIP
 contains exactly one self-contained code plug-in folder. It includes source,
 Config, Content, Resources, native CPU/Vulkan and speech runtimes under the
 clearly marked `Source/ThirdParty` folders, the approved
