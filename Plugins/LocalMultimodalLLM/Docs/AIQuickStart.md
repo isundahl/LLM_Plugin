@@ -18,38 +18,47 @@ Fab Starter Core is self-contained. Its model paths are resolved relative to
 the plug-in. A source-only Git checkout needs a separately assembled model
 pack as described in [Starter Models](StarterModels.md).
 
+The assembled Starter package supplies working Gemma, Parakeet STT, and Pocket
+TTS defaults in code. No `DefaultGame.ini` entries are required for this path.
+Use **Project Settings > Plugins > Local Multimodal LLM** only to replace a
+model, provider, or performance setting.
+
 ## Minimal Blueprint graph
 
-Create one persistent actor (a player, game-state conversation manager, or
-dedicated actor) and add:
+1. Add one **Local LLM Conversation Router** component to a persistent player,
+   controller-owned actor, or conversation manager. Its defaults load the
+   Project Settings model, discover characters, create sessions, use Parakeet
+   STT, and queue generated speech automatically.
+2. Add one **Local LLM Character** component to each persistent or spawned NPC
+   actor and assign a `Local LLM Character Sheet`. Set the sheet's
+   `VoiceProfileId` to `pocket-caro-davy`, `pocket-bill-boerst`,
+   `pocket-peter-yearsley`, or `pocket-stuart-bell`. The plugin resolves the
+   bundled reference automatically.
+3. Bind push-to-talk **Pressed** to `Begin Routed Push To Talk` and **Released**
+   to `End Routed Push To Talk` on the router.
 
-- `Local LLM`
-- `Local LLM Microphone`
-- `Local LLM Text To Speech`
+That is the complete default graph. The router selects and freezes the best
+ready recipient from view direction, conversational focus, proximity, and
+hearing range. The character component automatically creates its isolated
+session and queues validated LLM sentences through character-attached TTS. The
+compatible character speech components share one Pocket model runtime.
 
-Then implement this order:
+`On Character Text` is optional for subtitles. `On Participant Heard Dialogue`
+is optional for attention animation or debugging. Neither event needs to be
+bound for normal spoken dialogue.
 
-1. On `BeginPlay`, call `Load Model By Id` with `gemma-4-e2b-it-qat`.
-2. When the model-ready status arrives, call `Create Character Session` with a
-   `Local LLM Character Sheet`. Store the returned `SessionId` per NPC.
-3. Bind push-to-talk **Pressed** to
-   `Start Push To Talk Recording(SessionId)` and **Released** to
-   `Stop Push To Talk Recording And Submit`.
-4. Bind `OnTextDelta`. Accumulate text by request and send only complete,
-   validated sentences to `Queue Speech`; show the same text as subtitles.
-5. Bind `OnToolCall` only when gameplay actions are needed. Validate the
-   allow-listed tool name, arguments, authority, distance, and cooldown before
-   invoking Unreal behavior, then return the outcome with `Submit Tool Result`.
+For a character spawned at runtime, either add the Local LLM Character
+component to its class or call `Create Dialogue Participant(Actor, Sheet)` once.
+The same call creates and tracks its session when the model is ready.
 
-The default configuration selects native Parakeet STT and Pocket TTS. Set
-`Initialize On Begin Play` for speech and preload STT during a loading screen
-when first-response latency matters.
+The lower-level `Local LLM`, `Local LLM Microphone`, `OnTextDelta`,
+`Make Local LLM Text To Speech Request`, and `Queue Speech` APIs remain for
+custom routers and audio systems; do not reproduce that plumbing in an ordinary
+starter integration.
 
-For multiple NPC voices, configure one `Config.Voices` catalog on the Text To
-Speech component. Store a catalog ID in each character sheet's `VoiceProfileId`
-and pass it as the request `VoiceId`; do not add one heavyweight TTS component
-per voice. Use separate lightweight components only when speakers need distinct
-spatial playback origins—the compatible components share the Pocket runtime.
+Bind `OnToolCall` only when gameplay actions are needed. Validate the
+allow-listed tool name, arguments, authority, distance, and cooldown before
+invoking Unreal behavior, then return the outcome with `Submit Tool Result`.
 
 ## Architectural rules
 

@@ -13,6 +13,12 @@ Mock, NeuTTS-2E, and Chatterbox are not registered in Shipping builds.
 
 ## Blueprint flow
 
+For the normal multi-character Starter path, add `Local LLM Character` to each
+NPC and assign its character sheet. The conversation router automatically
+builds the request from `VoiceProfileId` and queues validated generated speech
+on that actor. The manual flow below is for custom playback or non-character
+speech.
+
 1. Add `Local LLM Text To Speech Component` to an actor.
 2. Set `Config.Provider` to a registered provider (`pocket-tts`, or
    `neutts-2e`, `chatterbox-turbo`, or `mock` in a non-Shipping Win64 build).

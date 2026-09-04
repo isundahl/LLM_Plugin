@@ -866,6 +866,13 @@ void ULocalLLMTextToSpeechComponent::BroadcastEvent(const ELocalLLMEventType Typ
     Event.Text = Text;
     Event.TextToSpeechProvider = Config.Provider;
     Event.VoiceId = VoiceId;
+    if (Type == ELocalLLMEventType::Error)
+    {
+        UE_LOG(LogLocalMultimodalLLM, Warning,
+            TEXT("Text-to-speech error (provider=%s character=%s session=%s): %s"),
+            *Config.Provider.ToString(), *CharacterId.ToString(),
+            *SessionId.ToString(EGuidFormats::DigitsWithHyphensLower), *Text);
+    }
     const FLocalLLMAudioChunk* EffectiveAudio = Audio;
     if (Audio)
     {

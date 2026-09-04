@@ -22,27 +22,24 @@
     "preferredCaptureMode": "push-to-talk",
     "nativeBackends": ["cpu", "vulkan"]
   },
-  "components": [
-    "Local LLM",
-    "Local LLM Microphone",
-    "Local LLM Text To Speech"
-  ],
+  "components": {
+    "persistentManager": ["Local LLM Conversation Router"],
+    "eachNpc": ["Local LLM Character"]
+  },
   "flow": [
-    "Load Model By Id",
-    "Wait for model-ready status",
-    "Create Character Session once per NPC",
-    "Start Push To Talk Recording on button press",
-    "Stop Push To Talk Recording And Submit on button release",
-    "Accumulate OnTextDelta by request",
-    "Queue complete validated sentences to speech",
+    "Assign one Local LLM Character Sheet to each NPC component",
+    "Begin Routed Push To Talk on button press",
+    "End Routed Push To Talk on button release",
+    "Let the router create sessions and queue character speech automatically",
     "Validate OnToolCall in Unreal before execution"
   ],
   "events": {
-    "text": "OnTextDelta",
+    "optionalSubtitles": "OnCharacterText",
+    "optionalHearing": "OnParticipantHeardDialogue",
     "tools": "OnToolCall",
     "state": "OnSubsystemStateChanged",
     "lifecycle": "OnStatusChanged",
-    "speechInput": "OnUserSpeechCaptured"
+    "advancedSpeechInput": "OnUserSpeechCaptured"
   },
   "safety": {
     "gameStateAuthoritative": true,

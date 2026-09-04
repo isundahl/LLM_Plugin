@@ -4,18 +4,31 @@ Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
 
 ## Current behavior
 
-The reusable plug-in currently selects the addressee explicitly:
+The reusable plugin now supplies two high-level components:
 
-- typed dialogue calls `Submit Text For Session(SessionId, Text)`;
-- microphone capture starts with a target `SessionId` and submits its final utterance there.
+- `ULocalLLMConversationRouterComponent` belongs on one persistent player,
+  controller, or dialogue-manager actor;
+- `ULocalLLMCharacterComponent` belongs on each embodied NPC actor and holds
+  that actor's character-sheet reference.
 
-This explicit surface is predictable and portable. The host demo implements a
-working project-level router without making camera or pawn assumptions part of
-the core plug-in API.
+At BeginPlay, characters register with the router. The router loads the shared
+default model, applies its optional world sheet, discovers participants, and
+creates one isolated session per character. It also routes every validated
+text delta to the matching character's actor-attached TTS component by default.
+No manual session map, TTS-request struct, or text-delta-to-queue graph is
+required for ordinary spoken characters.
 
-The project demo now includes a deliberately narrow bridge toward the full router design. `Start Conversation(CharacterId)` freezes an explicit primary before capture, prewarms that character's TTS voice, and safely switches the microphone session when the explicit target changes. `Find Best Recipient From View` previews a deterministic camera/head score, and `Start Conversation With Best Recipient` freezes that result and starts capture. An optional `AttentionSourceActor` supports VR heads, third-person aim pivots, or project-specific cameras.
+`Begin Routed Push To Talk` freezes one primary recipient before capture from
+view direction, retained focus, and proximity. `End Routed Push To Talk`
+submits to that same session. `AttentionSourceActor` supports VR heads,
+third-person aim pivots, or a project-specific camera; the router otherwise
+uses the owning player controller's view point and then the owner transform.
 
-The demo's default pre-utterance score is 60% facing, 30% active-conversation membership, and 10% proximity. All weights and the secondary threshold are exposed. Distance only gates whether a character could hear the utterance. After final transcription, `OnParticipantHeardDialogue` fires for the primary and every audible registered demo character; non-primary characters are classified as `SecondaryParticipant` or `Bystander` from the attention score, and every alert exposes the component scores. Alerts never invoke inference automatically. This supplies Blueprint wake/animation hooks but does not yet persist passive observations.
+After transcription, `OnParticipantHeardDialogue` fires for the primary and
+audible registered characters without invoking additional inference. Passive
+observation storage, transcript-based name/alias rerouting, calibrated
+loudness, and propagation of NPC replies remain later refinements. Explicit
+`SessionId` submission remains available as the deterministic low-level path.
 
 ## Design principle
 
@@ -30,34 +43,35 @@ Hearing and responding are separate decisions:
 
 Every audible participant therefore “wakes” at the routing/event layer, even when they are only an uninvolved bystander. Passive observation and hearing events must never trigger inference by themselves. The project may subscribe to a tier and choose a reaction, but the plugin does not create response storms or accidental chains of characters talking indefinitely.
 
-## Candidate reusable Unreal surface
+## Reusable Unreal surface
 
 Add `ULocalLLMConversationRouterComponent` to the player controller, pawn, or dialogue coordinator.
 
-Suggested Blueprint operations:
+Default Blueprint operations:
 
-- `Register Conversation Participant(Actor, SessionId, DisplayName, Aliases, Settings)`
-- `Unregister Conversation Participant(SessionId)`
-- `Route Player Dialogue(Text, SpeakerLocation, SpeakerForward, Loudness)`
-- `Set Focused Character(SessionId)`
-- `Clear Focused Character()`
-- `Notify Character Spoke(SessionId, Text, Loudness)`
+- `Begin Routed Push To Talk`
+- `End Routed Push To Talk`
+- `Begin Routed Push To Talk For Character`
+- `Create Dialogue Participant`
+- `Register Dialogue Participant`
+- `Unregister Dialogue Participant`
+- `Find Best Recipient`
 
-Suggested events:
+Default events:
 
-- `OnAddresseeSelected`
+- `OnParticipantReady`
+- `OnPrimaryRecipientSelected`
+- `OnCharacterText`
 - `OnParticipantHeardDialogue` (one event per audible registered participant)
-- `OnAmbiguousAddressee`
-- `OnNoAddressee`
+- `OnNoRecipient`
 
-Suggested attention enum:
+Current attention enum:
 
 ```text
 ELocalLLMConversationAttentionTier
   PrimaryAddressee      // at most one; receives the direct turn and may answer
-  SecondaryParticipant // already involved or strongly addressed; project decides any reaction
-  TertiaryListener      // attentive but not a current conversation participant
-  AmbientHearer         // heard the utterance but is not involved
+  SecondaryParticipant // audible and sufficiently attentive; never auto-responds
+  Bystander             // heard the utterance but is not directly involved
 ```
 
 Every hearing event should contain the listener `SessionId`/`CharacterId`, tier, total score, individual name/focus/facing/proximity/perceived-loudness scores, distance, source identity, text, and whether the listener is currently allowed to respond. This makes thresholds explainable and lets Blueprint react only to the tiers it cares about. Not binding the event has no side effect beyond the passive observation policy.
@@ -185,15 +199,13 @@ This favors STT-first routing even when the primary LLM has native audio input, 
 - Sanitize observations with the existing jailbreak control-token layer.
 - Never start inference merely because a character heard something.
 
-## Remaining promotion work
+## Remaining refinement work
 
 1. Add the observation history role and `Observe Dialogue For Session` with native/mock tests.
-2. Add participant registration, audibility, focus, gaze, proximity, and explicit-name scoring.
-3. Route typed dialogue and test deterministic multi-character scenarios.
-4. Propagate completed character replies to passive listeners.
-5. Integrate microphone transcription and calibrated loudness.
-6. Add occlusion, group address, and project wake predicates only after the core behavior is usable.
+2. Add post-transcription explicit-name/alias scoring without changing the frozen speculative voice warmup.
+3. Propagate completed character replies to passive listeners.
+4. Integrate calibrated loudness and optional occlusion.
+5. Add group address and project wake predicates only after the core behavior is usable.
 
-Promoting the proven demo router into a reusable plugin component remains v1.1
-work. The manual `SessionId` APIs remain the deterministic fallback and should
-not be removed.
+The manual `SessionId` APIs remain the deterministic fallback and should not be
+removed.

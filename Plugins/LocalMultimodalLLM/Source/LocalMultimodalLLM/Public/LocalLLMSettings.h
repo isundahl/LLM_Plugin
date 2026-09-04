@@ -12,6 +12,8 @@ class LOCALMULTIMODALLLM_API ULocalLLMSettings final : public UDeveloperSettings
     GENERATED_BODY()
 
 public:
+    ULocalLLMSettings();
+
     UPROPERTY(Config, EditAnywhere, Category = "Backend")
     ELocalLLMBackend Backend = ELocalLLMBackend::Mock;
 

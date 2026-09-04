@@ -5,6 +5,31 @@
 #include "ILocalSpeechToTextBackend.h"
 #include "ILocalTextToSpeechBackend.h"
 
+ULocalLLMSettings::ULocalLLMSettings()
+{
+    // Self-contained Starter package defaults. Project config can override every
+    // field, but a new integration must not silently fall back to Mock/none.
+    Backend = ELocalLLMBackend::LlamaCpp;
+    DefaultModelId = TEXT("gemma-4-e2b-it-qat");
+    AudioInputStrategy = ELocalLLMAudioInputStrategy::Auto;
+
+    SpeechToText.Provider = TEXT("sherpa-onnx");
+    SpeechToText.ModelPath =
+        TEXT("Models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming");
+    SpeechToText.Language = TEXT("en");
+    SpeechToText.DecodingMethod = TEXT("modified_beam_search");
+    SpeechToText.MaxActivePaths = 4;
+    SpeechToText.FinalSilencePaddingMilliseconds = 640;
+
+    TextToSpeech.Provider = TEXT("pocket-tts");
+    TextToSpeech.ModelPath =
+        TEXT("Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26");
+    TextToSpeech.VoiceId = TEXT("pocket-caro-davy");
+    TextToSpeech.SpeakerReferencePath =
+        TEXT("Plugin:/Content/LocalMultimodalLLM/Voices/pocket-caro-davy.wav");
+    TextToSpeech.Language = TEXT("en");
+}
+
 TArray<FString> ULocalLLMSettings::GetAvailableModelIds() const
 {
     TArray<FString> Result;

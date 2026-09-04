@@ -4,6 +4,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "LocalLLMComponent.h"
+#include "LocalLLMConversationRouterComponent.h"
 #include "LocalLLMMicrophoneComponent.h"
 #include "LocalLLMSubsystem.h"
 #include "LocalLLMToolExecutorComponent.h"
@@ -38,6 +39,8 @@ bool FLocalLLMBlueprintEventSurfaceTest::RunTest(const FString&)
         DelegateParameterCount(ULocalLLMMicrophoneComponent::StaticClass(), TEXT("OnUserSpeechCaptured")), 4);
     TestEqual(TEXT("Tool executor OnToolCall has six pins"),
         DelegateParameterCount(ULocalLLMToolExecutorComponent::StaticClass(), TEXT("OnToolCall")), 6);
+    TestEqual(TEXT("Router OnCharacterText has four pins"),
+        DelegateParameterCount(ULocalLLMConversationRouterComponent::StaticClass(), TEXT("OnCharacterText")), 4);
     TestNull(TEXT("Universal component event is not Blueprint-reflected"),
         FindFProperty<FMulticastDelegateProperty>(ULocalLLMComponent::StaticClass(), TEXT("OnInternalEvent")));
     TestNull(TEXT("Universal subsystem event is not Blueprint-reflected"),

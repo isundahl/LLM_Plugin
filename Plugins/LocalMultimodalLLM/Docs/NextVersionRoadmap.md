@@ -15,6 +15,13 @@ The first v0.2 architecture milestone is implemented on the development branch:
 - per-voice `Prewarm Voice By Id` state instead of one component-wide warm flag;
 - built-in discovery/resolution for all four distributable Pocket starter voices;
 - backward compatibility for v0.1 `VoiceId` plus `SpeakerReferencePath` setups.
+- a reusable `Local LLM Conversation Router` that loads the shared model,
+  discovers characters, creates their sessions, and freezes an automatic
+  view/focus/proximity recipient for push-to-talk;
+- a `Local LLM Character` component that binds a persistent level actor to its
+  character sheet, session, stable voice ID, and actor-attached speech route;
+- automatic validated-text-to-speech routing, removing manual `OnTextDelta`,
+  request construction, and `Queue Speech` wiring from the Starter graph.
 
 Before packaging v0.2, add a two-character Blueprint acceptance scene that
 alternates voices repeatedly, verifies spatial routing and interruption, and
@@ -35,7 +42,7 @@ This is the highest priority because a successful development-editor build does 
 
 ### 2. Minimal sample content
 
-- One coordinator Blueprint.
+- One router Blueprint with only the two routed push-to-talk input calls.
 - Two contrasting character-sheet assets.
 - One world sheet.
 - One safe movement/gesture tool example.

@@ -1,13 +1,14 @@
-# Local Multimodal LLM v1 user guide
+# Local Multimodal LLM user guide
 
 Local Multimodal LLM is copyright 2026 Ian Sundahl, Volley Studios, and is
 licensed under Apache License 2.0. See the plug-in `LICENSE` and `NOTICE` files.
 
 This guide covers the plugin as a reusable Unreal Engine system. The normal
-Starter download path is one default local LLM, one character session,
-push-to-talk STT, streamed subtitles, and TTS playback. Custom models, multiple
-characters, tools, relationship evaluation, and advanced routing build
-on that working speech chain.
+Starter path uses one conversation router, one lightweight character component
+per NPC, push-to-talk STT, and automatic TTS playback. The router loads one
+shared local model and creates an isolated session for every assigned character
+sheet. Custom models, tools, relationship evaluation, and advanced routing
+build on that working speech chain.
 
 The complete release is intended to supply preconfigured starter models. Large
 weights are not stored in Git history, so a source checkout by itself is not a
@@ -64,10 +65,12 @@ For this project, the plugin is already enabled. In another project:
    `LocalMultimodalLLM` into `<Project>/Plugins/` when developing from source.
 2. Enable **Local Multimodal LLM** and its **Audio Capture** dependency under **Edit > Plugins**.
 3. Restart the editor and rebuild the project when prompted.
-4. Open **Project Settings > Plugins > Local Multimodal LLM**.
-5. Select `llama.cpp` as **Backend** for real inference. `Mock` is useful for testing Blueprint wiring without loading a model.
-6. Select a compatible **Default Model ID**.
-7. Leave **Reasoning Mode** set to **Disabled** for latency-sensitive character dialogue. **Enabled** requests reasoning where the model manifest supports it; **Model Default** adds no reasoning control and preserves the GGUF template's native behavior.
+4. When using an assembled Starter package, keep the supplied Gemma,
+   Parakeet, Pocket, and disabled-reasoning defaults. No project configuration
+   or `DefaultGame.ini` entry is required.
+5. Open **Project Settings > Plugins > Local Multimodal LLM** only when replacing
+   a provider/model or tuning performance. `Mock` remains available for testing
+   Blueprint wiring without loading a model.
 
 Reasoning control is model-aware. A reasoning-capable manifest supplies
 `chat.noThinkAssistantPrefill` and optionally `chat.thinkingAssistantPrefill`;
@@ -191,68 +194,85 @@ budgets, and SaveGame integration.
 
 Tools are optional. When ready, create a **Local LLM Tool Set** containing only narrowly scoped actions or queries. Start with one harmless tool and follow [ToolSets.md](ToolSets.md).
 
-## 4. Build the Blueprint coordinator
+## 4. Add the default conversation components
 
-A single coordinator Actor, Game Mode helper, or other persistent gameplay object is the clearest v1 arrangement. Add:
+The Starter path does not require a session map, response accumulator, manual
+`OnTextDelta` binding, or a hand-built TTS request.
 
-- `Local LLM Component`
-- optionally one `Local LLM Tool Executor Component`
-- references to the world sheet and character sheets
-- a `Map<Name, Guid>` named something like `CharacterSessions`
-- a `Map<Guid, String>` for response text accumulated by request
+On one persistent player, controller, or dialogue-manager actor:
 
-The component is a convenience wrapper around the game-instance subsystem. Do not load the same model separately from every character actor.
+1. Add **Local LLM Conversation Router**.
+2. Optionally assign a `World Sheet`.
+3. Leave **Auto Load Default Model**, **Auto Discover Characters**, and
+   **Auto Queue Character Speech** enabled.
 
-### BeginPlay flow
+On every NPC actor that can converse:
 
-Bind the focused events you use before starting asynchronous work:
+1. Add **Local LLM Character**.
+2. Assign its `Character Sheet`.
+3. Put the desired stable voice ID in the sheet's `VoiceProfileId`, such as
+   `pocket-caro-davy` or `pocket-bill-boerst`.
+
+Bundled Pocket voices:
+
+| Character Sheet `VoiceProfileId` | Presentation |
+| --- | --- |
+| `pocket-caro-davy` | Female |
+| `pocket-bill-boerst` | Male |
+| `pocket-peter-yearsley` | Male |
+| `pocket-stuart-bell` | Male |
+
+Only the ID is required for a bundled voice; the plugin resolves its reference
+recording automatically. See [Text to Speech](TextToSpeech.md#pocket-tts-provider)
+for custom voices and provider-specific configuration.
+
+The character component makes the actor itself the persistent embodied
+participant. At BeginPlay it registers with the router; after the model loads,
+the router creates its isolated character session. Validated LLM text is sent
+to the matching actor's speech component automatically, so spatial playback
+origin, session ID, character ID, and voice stay together. Compatible Pocket
+components share the heavyweight native model runtime.
+
+The minimal input graph is:
 
 ```text
-BeginPlay
-  -> Bind Event to OnStatusChanged
-  -> Bind Event to OnTextDelta
-  -> optionally bind OnToolCall and OnSubsystemStateChanged
-  -> Get Available Models
-  -> Load Model By Id
+V Pressed  -> Begin Routed Push To Talk
+V Released -> End Routed Push To Talk
 ```
 
-Handle the returned request asynchronously. Do not submit dialogue merely because `Load Model By Id` returned a valid request ID.
+`Begin Routed Push To Talk` chooses and freezes at most one eligible character
+using the configured view/focus/proximity score, prewarms that character's
+voice, and starts capture for its session. Release submits to that same
+session. `Begin Routed Push To Talk For Character` remains available for a
+game-owned explicit interaction target.
 
-### Event flow
+For characters spawned after BeginPlay, add a `Local LLM Character` component
+to the actor or call `Create Dialogue Participant(Actor, Character Sheet)` on
+the router. That single node creates/registers the embodied participant and
+creates its session as soon as the shared model is ready.
 
-Switch on `EventType` from `OnStatusChanged`:
+Optional router events provide subtitles, UI, animation, diagnostics, and
+hearing reactions:
 
-```text
-ModelLoaded
-  -> WorldSheet.World -> Set Shared World Context
-  -> Create Character Session for each character sheet
-  -> store CharacterId -> returned SessionId
+- `OnParticipantReady`
+- `OnPrimaryRecipientSelected`
+- `OnCharacterText`
+- `OnParticipantHeardDialogue`
+- `OnNoRecipient`
 
-SessionCreated
-  -> mark that character ready
+### Advanced manual integration
 
-TurnCompleted
-  -> finalize subtitles/dialogue UI
-  -> clear the pending RequestId buffer when no longer needed
+The lower-level `Local LLM Component`, `Create Character Session`, explicit
+`SessionId` submission, `OnTextDelta`, `Make Local LLM Text to Speech Request`,
+and `Queue Speech` nodes remain available for projects that need custom
+scheduling, non-spoken output, or complete control of playback. Do not load a
+separate primary model for every NPC.
 
-JailbreakViolation / ImmersionViolation
-  -> log for testing; do not treat it as gameplay dialogue
-
-Warning
-  -> log and continue when appropriate
-
-Error
-  -> display/log Message and stop the affected request flow
-```
-
-`OnTextDelta` has only `RequestId`, `SessionId`, `CharacterId`, and `Text`.
-Append only that event to visible dialogue. `OnToolCall` exposes only a complete
-validated call, and `OnSubsystemStateChanged` reports compaction, relationship,
-or rollback boundaries without expanding the internal event payload.
-
-`ModelLoaded`, `SessionCreated`, and `TurnCompleted` are lifecycle events, not generated dialogue.
-
-The component exposes `Set Shared World Context`. Alternatively, obtain the `Local LLM Subsystem` from the Game Instance and call its `Set Shared World From Sheet` convenience node directly.
+`OnTextDelta` contains `RequestId`, `SessionId`, `CharacterId`, and validated
+`Text`. `OnToolCall` exposes a complete validated call, while
+`OnSubsystemStateChanged` reports compaction, relationship, or rollback
+boundaries. Lifecycle events such as `ModelLoaded`, `SessionCreated`, and
+`TurnCompleted` are not generated dialogue.
 
 ### Embodied actions in the MetaHuman demo
 
@@ -292,7 +312,7 @@ Enable **Create Dialogue Overlay** on the coordinator to create the asset-indepe
 
 Each character entry supports a base **Idle Animation**, an **Attentive Idle Animation** used while that character is the selected recipient, a **Speaking Animation**, and an **Ambient Idle Animations** array. Ambient clips are scheduled only while the character is unoccupied; movement, gestures, speaking, and active attention take priority. Empty optional slots are safe and produce no additional work. Use Manny-compatible sequences that begin and end near the base idle pose for the cleanest transition through the bundled MetaHuman retargeter.
 
-## 5. Send the first conversation
+## 5. Optional typed conversation test
 
 Create a simple Widget Blueprint with:
 
@@ -321,25 +341,18 @@ Test these cases:
 
 Use `Cancel(RequestId)` for interruption and `Reset Conversation For Session` when deliberately starting that character over.
 
-## 6. Attach sessions to character actors
+## 6. Connect sessions to character actors
 
-The plugin does not require a particular pawn, skeletal mesh, dialogue UI, or animation system.
+`Local LLM Character` is the default connection between an actual level actor,
+its character sheet, its generated session, and its voice. The plugin does not
+require a particular pawn, skeletal mesh, dialogue UI, or animation system.
 
-For each character actor:
-
-1. Store its `SessionId` after session creation.
-2. Forward player interaction text to `Submit Text For Session`.
-3. Accept only events whose `SessionId` matches the actor.
-4. Display `TextDelta` as subtitles or dialogue UI.
-5. Trigger character-specific animation or TTS only after routing by session and character ID.
-
-Multiple visible characters still share the one loaded model. Queue simultaneous conversations in gameplay code rather than assuming parallel inference.
-
-The reusable plugin API accepts an explicit `SessionId`, which remains the
-deterministic fallback. The project demo includes a higher-level facing-,
-conversation-, and proximity-based selector plus hearing-tier events. That
-coordinator is project sample code rather than a required plugin dependency;
-see [ConversationRouting.md](ConversationRouting.md).
+Multiple visible characters share the one loaded LLM and compatible TTS
+runtime. Each keeps its own conversation session and actor-attached playback
+route. Use `OnSpeechRequested` on the character for animation/lip-sync hooks or
+`OnCharacterText` on the router for subtitles. Explicit `SessionId` APIs remain
+the deterministic fallback for custom systems. See
+[ConversationRouting.md](ConversationRouting.md).
 
 ## 7. Add constrained actions
 
@@ -377,7 +390,12 @@ First verify typed text. Then configure Project Settings:
 - `SpeechToText.Provider = sherpa-onnx`;
 - `SpeechToText.ModelPath` points to a complete exported Parakeet directory.
 
-Add `Local LLM Microphone Component` to the player-owned actor:
+The default router creates/uses one `Local LLM Microphone Component` on its
+owner. Bind the input action to `Begin Routed Push To Talk` and
+`End Routed Push To Talk`; no target-selection Blueprint is required.
+
+For a low-level custom path, add `Local LLM Microphone Component` to the
+player-owned actor:
 
 1. Bind `OnMicrophoneEvent`.
 2. Call `Start Listening` with the target character's `SessionId`.
@@ -385,7 +403,10 @@ Add `Local LLM Microphone Component` to the player-owned actor:
 4. Watch `SpeechStarted`, `SpeechEnded`, `TranscriptionPartial`, `UtteranceSubmitted`, and `Error`.
 5. Tune the voice threshold and VAD timings in the component configuration for the actual room and microphone.
 
-Push-to-talk is the default. On the demo coordinator, bind the button's Pressed event to `Begin Push To Talk` and Released to `End Push To Talk`; this freezes the facing-driven recipient and starts prewarming before capture. Use `Begin Push To Talk For Character(CharacterId)` for a deterministic target button. At the lower-level microphone component, the equivalent nodes are `Start Push To Talk Recording` and `Stop Push To Talk Recording And Submit`. Select `Automatic VAD` only for an always-listening option; it restores calibration, threshold segmentation, and the configured trailing-silence delay.
+At the lower level, the equivalent nodes are `Start Push To Talk Recording` and
+`Stop Push To Talk Recording And Submit`. Select `Automatic VAD` only for an
+always-listening option; it restores calibration, threshold segmentation, and
+the configured trailing-silence delay.
 
 Accidental push-to-talk input is filtered before transcription. The defaults require 250 ms total capture plus 80 ms of sustained activity above `-50 dBFS`. Silence, taps, and isolated click noise emit `InputRejected` for UI/debugging and consume no STT or LLM work. Tune the manual activity threshold from logged peak block levels if a target microphone is unusually quiet.
 
@@ -412,16 +433,23 @@ plugin-relative paths follow `Plugin:/Content/LocalMultimodalLLM/Voices/<voice-i
 are CC0 Voice-Zero recordings staged with the plugin. EARS voices are
 non-commercial benchmark material and must not be shipped.
 
-Leave `bAutoPlayAudio` enabled, assign a 3D attenuation asset when appropriate, and call `Synthesize Speech` after a completed character response. Bind `OnTextToSpeechEvent` for subtitles or lip sync. For MetaSound processing, assign a mono Audio Bus to `MetaSoundAudioBus` and read it with `Audio Bus Reader (Mono)` in the graph. Do not build final facial animation or voice quality acceptance around the mock tone. See [TextToSpeech.md](TextToSpeech.md).
+With the default router/character path, leave `bAutoPlayAudio` enabled and the
+character component queues validated response sentences automatically. Bind
+`OnCharacterSpeechEvent` for facial animation or diagnostics; use the router's
+`OnCharacterText` for subtitles. Call `Synthesize Speech` directly only for a
+custom/manual path. For MetaSound processing, assign a mono Audio Bus to
+`MetaSoundAudioBus` and read it with `Audio Bus Reader (Mono)` in the graph. Do
+not build final facial animation or voice quality acceptance around the mock
+tone. See [TextToSpeech.md](TextToSpeech.md).
 
-For multiple characters, use one Text To Speech component and add named entries
-to `Config.Voices`, or use one lightweight component per spatially independent
-speaker. Set each character sheet's `VoiceProfileId` to a catalog `VoiceId` and
-copy that ID into the speech request. Pocket, NeuTTS-2E, and Chatterbox all honor
-the request voice without reloading model weights. `Prewarm Voice By Id` primes
-the selected character voice; `Get Configured Voice Ids` exposes the catalog to
-Blueprints. The four bundled Pocket IDs resolve their included WAV files
-automatically, so their catalog entries need no reference path.
+For multiple embodied characters, the default is one lightweight speech
+component per NPC actor so each has the correct spatial origin. The compatible
+components share the provider runtime. Set each character sheet's
+`VoiceProfileId`; the character component copies it into the request
+automatically. Pocket, NeuTTS-2E, and Chatterbox honor request-level voice
+selection without reloading model weights. `Prewarm Voice By Id` and
+`Get Configured Voice Ids` remain available to custom integrations. The four
+bundled Pocket IDs resolve their included WAV files automatically.
 
 Queued speech is split at natural clause boundaries by default when a segment
 exceeds 96 characters. This keeps long generated sentences below provider
@@ -481,10 +509,11 @@ Native tests require their configured model artifacts. A passing automation test
 
 Before expanding the scene, confirm:
 
-- [ ] Project Settings uses `llama.cpp`, not `Mock`.
+- [ ] The runtime reports `llama.cpp`, not `Mock` (the Starter package supplies this default).
 - [ ] The selected manifest is compatible and loads without an `Error` event.
-- [ ] Two character sheets create two unique session IDs.
-- [ ] Text reaches only the selected session.
+- [ ] Two NPC actors with Local LLM Character components become ready with two unique session IDs.
+- [ ] Routed push-to-talk selects the character in view without a manual session selector.
+- [ ] Validated output speaks from the matching actor without a manual TTS request graph.
 - [ ] Replies match character identity and do not cross-leak facts.
 - [ ] Out-of-world topics remain discussable in character.
 - [ ] Structural prompt injection emits `JailbreakViolation`.
@@ -502,7 +531,10 @@ Before expanding the scene, confirm:
 
 **No response after loading:** Wait for `ModelLoaded`, confirm a valid session, and log every `Error`/`Warning` event.
 
-**The wrong character speaks:** Route by `SessionId`, not by whichever actor most recently submitted a request.
+**The wrong character speaks:** Inspect `OnParticipantHeardDialogue`, the
+router's attention source, hearing radii, facing/proximity scores, readiness,
+and ambiguity margin. In a custom low-level path, route by `SessionId`, not by
+whichever actor most recently submitted a request.
 
 **Replies arrive all at once:** Confirm `ImmersionGuard.bStreamValidatedSentences` is enabled. Tool-call JSON remains buffered, and a response without sentence punctuation is released at completion. Use `DetectOnly` only when unguarded token streaming is acceptable.
 

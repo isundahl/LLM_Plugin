@@ -7,7 +7,8 @@ offline character dialogue. It embeds llama.cpp for text generation, exposes
 isolated multi-character sessions, and provides provider-neutral speech input
 and output components.
 
-The plug-in is currently beta (`0.1.0`). Begin with the
+The source tree is currently the `0.2.0-dev` line; the latest packaged Fab
+release remains `0.1.0-beta`. Begin with the
 [User Guide](Docs/UserGuide.md), then use the
 [Release and Packaging Guide](Docs/Packaging.md) before distributing a build.
 Coding agents can use the concise [AI-agent Quick Start](Docs/AIQuickStart.md)
@@ -62,17 +63,23 @@ pack without modifying the plug-in.
    files if required, and compile the project. A Blueprint-only project still
    needs this one-time compile when installing the source distribution; the
    packaged game does not require developer tools on the player's machine.
-3. Add `Local LLM`, `Local LLM Microphone`, and `Local LLM Text To Speech`
-   components to the player, conversation manager, or another persistent
-   Blueprint actor.
-4. Assign a **Local LLM Character Sheet**. On `BeginPlay`, load the default
-   model and create a character session after `ModelLoaded`.
-5. Bind the push-to-talk button's `Pressed` event to
-   `Start Push To Talk Recording(SessionId)` and its `Released` event to
-   `Stop Push To Talk Recording And Submit`.
-6. Send validated sentence deltas from `OnTextDelta` to `Queue Speech`. The TTS
-   component streams and plays the resulting PCM when `Auto Play Audio` is
-   enabled.
+3. Add one **Local LLM Conversation Router** component to a persistent player
+   or conversation-manager actor. It loads the configured model and creates its
+   microphone service automatically.
+4. Add one **Local LLM Character** component to each NPC actor and assign that
+   component's **Character Sheet**. Registration, isolated session creation,
+   voice selection, and character-attached TTS playback are automatic. Choose
+   one of the [bundled Pocket voice IDs](Docs/TextToSpeech.md#pocket-tts-provider)
+   in the sheet's **Voice Profile ID**.
+5. Bind the push-to-talk button's `Pressed` event to **Begin Routed Push To
+   Talk** and `Released` to **End Routed Push To Talk**. Facing, retained
+   conversational focus, proximity, readiness, and hearing range select and
+   freeze at most one recipient.
+
+No `Create Character Session`, `Make Local LLM Text To Speech Request`,
+`OnTextDelta`, or `Queue Speech` nodes are required for the default spoken-NPC
+path. Those lower-level APIs remain available for custom dialogue UIs, manual
+routing, non-character speech, and provider-specific control.
 
 The Build.cs files derive their feature flags from complete artifact sets.
 `LOCAL_MULTIMODAL_LLM_WITH_LLAMA=1` is therefore automatic; it should not be
@@ -136,7 +143,10 @@ CPU or Vulkan. See
 
 ## Blueprint architecture
 
-Use one loaded model and one session per character:
+The high-level default uses one router and one Local LLM Character component per
+embodied NPC. The router still maintains one loaded model and one isolated
+session per character internally. Advanced integrations can use the explicit
+surface directly:
 
 1. `Set Shared World From Sheet`
 2. `Create Character Session`

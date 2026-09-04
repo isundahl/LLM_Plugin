@@ -424,6 +424,10 @@ struct LOCALMULTIMODALLLM_API FLocalLLMCharacterProfile
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Character") TArray<FLocalLLMRelationship> Relationships;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Relationship") FLocalLLMRelationshipEvaluationSettings RelationshipEvaluation;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Character") FString OutOfWorldDeflection = TEXT("I don't know what you mean.");
+    /**
+     * Stable voice selected for this character. Bundled Pocket IDs:
+     * pocket-caro-davy, pocket-bill-boerst, pocket-peter-yearsley, pocket-stuart-bell.
+     */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Character") FString VoiceProfileId;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Character") FString PreferredModelId;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Character", meta = (ClampMin = "1")) int32 MaxHistoryTurns = 12;

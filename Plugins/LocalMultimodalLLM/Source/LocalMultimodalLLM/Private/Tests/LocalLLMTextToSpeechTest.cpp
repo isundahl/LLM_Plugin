@@ -6,6 +6,7 @@
 #include "ILocalTextToSpeechBackend.h"
 #include "LocalLLMTextToSpeechComponent.h"
 #include "Speech/LocalLLMSpeechTextUtils.h"
+#include "UObject/Package.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
     FLocalLLMTextToSpeechMockProviderTest,
