@@ -28,6 +28,7 @@ Requested credit: Local Multimodal LLM created by Ian Sundahl and Volley Studios
 - Minimal agent integration: Plugins/LocalMultimodalLLM/Docs/AIQuickStart.md
 - Machine-readable recipe: Plugins/LocalMultimodalLLM/Examples/AIIntegration/integration.recipe.json
 - Privacy and offline data boundary: Plugins/LocalMultimodalLLM/Docs/Privacy.md
+- Optional MetaHuman Audio Live Link bridge: Plugins/LocalMultimodalLLMMetaHuman/README.md
 
 ## Machine-relevant locations
 
@@ -36,11 +37,14 @@ Requested credit: Local Multimodal LLM created by Ian Sundahl and Volley Studios
 - Model manifest examples: Plugins/LocalMultimodalLLM/Content/Examples/Models
 - Default configuration: Plugins/LocalMultimodalLLM/Config/DefaultLocalMultimodalLLM.ini
 - Validation scripts: Plugins/LocalMultimodalLLM/Scripts
+- Optional MetaHuman bridge public API: Plugins/LocalMultimodalLLMMetaHuman/Source/LocalMultimodalLLMMetaHuman/Public
 
 ## Integration summary
 
 Install Starter Core or Starter NVIDIA at the project root, enable Local
-Multimodal LLM and Audio Capture, compile once, add the Local LLM, microphone,
-and text-to-speech components, load the default model, create one session per
-character, and route sentence deltas to Queue Speech. Use allow-listed tool
-calls for gameplay mutations. See the complete guide before shipping.
+Multimodal LLM and Audio Capture, compile once, add one conversation router and
+one Local LLM Character component per NPC, then connect push-to-talk to the two
+routed input nodes. Registration, sessions, and default TTS are automatic. The
+separate MetaHuman companion can route that TTS PCM into an Audio Live Link
+subject. Use allow-listed tool calls for gameplay mutations. See the complete
+guide before shipping.

@@ -17,10 +17,13 @@
 !/Plugins/
 /Plugins/*
 !/Plugins/LocalMultimodalLLM/
+!/Plugins/LocalMultimodalLLMMetaHuman/
 
 # Unreal-generated plugin output
 /Plugins/LocalMultimodalLLM/Intermediate/
 /Plugins/LocalMultimodalLLM/Binaries/Win64/
+/Plugins/LocalMultimodalLLMMetaHuman/Intermediate/
+/Plugins/LocalMultimodalLLMMetaHuman/Binaries/
 
 # Generated/debug artifacts
 *.obj

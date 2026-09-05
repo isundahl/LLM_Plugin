@@ -11,6 +11,11 @@ runtime plug-in. It is designed to be integrated by people and coding agents.
 4. Read `Plugins/LocalMultimodalLLM/Docs/Packaging.md` before packaging a game.
 5. Preserve `LICENSE`, `NOTICE`, and applicable third-party/model notices.
 
+The optional `Plugins/LocalMultimodalLLMMetaHuman` companion contains the
+walkthrough-compatible MetaHuman Audio Live Link bridge. Integrate it only when
+the project uses Epic's MetaHuman Live Link runtime; it is not a core-plugin
+dependency.
+
 When practical, please include this acknowledgement in the integrating
 project's credits or documentation:
 

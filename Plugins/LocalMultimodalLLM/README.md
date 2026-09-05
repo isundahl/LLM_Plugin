@@ -217,6 +217,7 @@ Third-party components and model assets retain their separate terms.
   `Models` directory; see the User Guide
 - [Speech to Text](Docs/SpeechToText.md) - capture, VAD, Parakeet, and speaker profiles
 - [Text to Speech](Docs/TextToSpeech.md) - provider contract and performance tiers
+- [Optional MetaHuman Audio Live Link bridge](../LocalMultimodalLLMMetaHuman/README.md) - walkthrough-compatible facial-animation companion
 - [Conversation Routing](Docs/ConversationRouting.md) - multi-character hearing and selection
 - [Dynamic Lore](Docs/DynamicLore.md) - scoped runtime knowledge and optional developed canon
 - [Tool Sets](Docs/ToolSets.md) - safe Unreal function calling

@@ -81,8 +81,11 @@ preconfigured starter stack. MTP speculative decoding is not enabled in v0.2.
 
 Local models remain nondeterministic. Games must keep authoritative state and
 validate every mutating action in Unreal code. The MetaHuman characters,
-environment, animations, facial-animation setup, Qwen, and NeuTTS shown in the
+environment, animations, facial-animation assets, Qwen, and NeuTTS shown in the
 demonstration are integration examples and are not included in this product.
+The walkthrough-compatible MetaHuman Audio Live Link bridge is maintained as a
+separate optional source companion in the public repository; it requires
+Epic's MetaHuman Live Link runtime and contains no MetaHuman character assets.
 
 Third-party runtime, model, and voice usage is disclosed separately through
 Fab's Third Party Software Declaration process.

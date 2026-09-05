@@ -63,6 +63,11 @@ Exclude all of the following from the **plug-in folder**:
 - raw voice datasets and derived recordings
 - project-only demo maps, MetaHumans, animation packs, and licensed environment assets
 
+The reusable source-only `LocalMultimodalLLMMetaHuman` bridge is intentionally
+packaged as a separate optional companion. It may be distributed without the
+demo's MetaHuman assets, map, or animation packs. Use its
+`Scripts/PackageMetaHumanBridge.ps1` script to create the overlay ZIP.
+
 The project's EARS benchmark recordings and TTS benchmark configurations live
 under `<Project>/TestData/TTS`, outside the plug-in, for this reason. This rule
 does not prohibit approved, licensed starter weights stored at the release

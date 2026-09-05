@@ -5,8 +5,12 @@ Copyright 2026 Ian Sundahl, Volley Studios.
 This repository contains the distributable `LocalMultimodalLLM` Unreal Engine
 plugin: native Win64 inference runtimes, C++ source, Blueprint-facing APIs,
 configuration examples, starter voices, documentation, and validation scripts.
+It also contains the optional
+[`LocalMultimodalLLMMetaHuman`](Plugins/LocalMultimodalLLMMetaHuman/README.md)
+companion source for the MetaHuman Audio Live Link bridge shown in the video
+walkthrough.
 
-The host development project, demo map and MetaHumans, benchmark data,
+The host development project, demo map and MetaHuman assets, benchmark data,
 recordings, and generated Unreal build output are intentionally excluded.
 Large starter weights are distributed with the Starter downloads rather than
 stored in Git history.
