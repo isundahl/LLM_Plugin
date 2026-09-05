@@ -125,6 +125,7 @@ matching projector.
 - [CUDA 12 Accelerator (optional NVIDIA add-on)](https://downloads.volleyballersvr.com/supplementary/v0.2.0-beta/LocalMultimodalLLM-0.2.0-beta-CUDA12-Accelerator-Win64.zip)
 - [Plug-in Core (without model weights)](https://downloads.volleyballersvr.com/supplementary/v0.2.0-beta/LocalMultimodalLLM-0.2.0-beta-UE5.8-Plugin-Core-Win64.zip)
 - [Starter Model Pack (models only)](https://downloads.volleyballersvr.com/supplementary/v0.2.0-beta/LocalMultimodalLLM-0.2.0-beta-Starter-Model-Pack.zip)
+- [MetaHuman Audio Live Link bridge (optional source companion)](https://downloads.volleyballersvr.com/supplementary/v0.2.0-beta/LocalMultimodalLLM-0.2.0-beta-UE5.8-MetaHuman-LiveLink-Bridge-Win64.zip)
 - [Supplementary SHA-256 checksums](https://downloads.volleyballersvr.com/supplementary/v0.2.0-beta/SUPPLEMENTARY_SHA256SUMS.txt)
 
 The modular Plug-in Core and Starter Model Pack are alternatives to downloading
