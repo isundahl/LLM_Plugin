@@ -302,9 +302,8 @@ bool ULocalLLMConversationRouterComponent::BeginPushToTalkForParticipant(
     FocusedRecipient = Character;
     if (ULocalLLMTextToSpeechComponent* Speech = Character->GetCharacterSpeechComponent())
     {
-        const FString VoiceId = Character->GetVoiceProfileId();
         if (Speech->Config.bPrewarmVoiceWhenSelected)
-            Speech->PrewarmVoiceById(VoiceId, Character->ResolveCharacterId());
+            Speech->PrewarmVoice(Character->ResolveCharacterId());
     }
     OnPrimaryRecipientSelected.Broadcast(MakeParticipantInfo(Character));
     const bool bStarted = Microphone->StartPushToTalkRecording(Character->GetSessionId());

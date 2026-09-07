@@ -137,6 +137,14 @@ ULocalLLMTextToSpeechComponent* ULocalLLMCharacterComponent::EnsureSpeechCompone
         SpeechComponent->RegisterComponent();
     }
 
+    // Make the character sheet's stable voice the component default as well as
+    // the per-request override used by SpeakDialogue. This keeps the legacy
+    // PrewarmVoice API aligned with the embodied character and avoids requiring
+    // callers to depend on the newer PrewarmVoiceById entry point.
+    const FString VoiceProfileId = GetVoiceProfileId();
+    if (!VoiceProfileId.IsEmpty())
+        SpeechComponent->Config.VoiceId = VoiceProfileId;
+
     SpeechComponent->OnTextToSpeechEvent.AddUniqueDynamic(
         this, &ULocalLLMCharacterComponent::HandleSpeechEvent);
     return SpeechComponent;
