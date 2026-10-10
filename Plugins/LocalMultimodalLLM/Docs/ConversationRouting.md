@@ -22,7 +22,15 @@ required for ordinary spoken characters.
 view direction, retained focus, and proximity. `End Routed Push To Talk`
 submits to that same session. `AttentionSourceActor` supports VR heads,
 third-person aim pivots, or a project-specific camera; the router otherwise
-uses the owning player controller's view point and then the owner transform.
+uses the first Player Controller's view point and then the owner transform.
+
+The router may therefore be hosted by a standalone persistent dialogue-manager
+actor placed in the level; it does not have to be attached to the player. This
+does not automatically grant that actor input. If its Blueprint owns the input
+event, enable Player 0 input on the placed actor, or call the router from the
+player/controller's input graph. In split-screen or any project where the first
+Player Controller is not the intended listener, set `AttentionSourceActor`
+explicitly.
 
 After transcription, `OnParticipantHeardDialogue` fires for the primary and
 audible registered characters without invoking additional inference. Passive

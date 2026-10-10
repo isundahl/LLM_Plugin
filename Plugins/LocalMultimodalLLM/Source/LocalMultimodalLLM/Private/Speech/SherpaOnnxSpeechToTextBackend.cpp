@@ -1,6 +1,7 @@
 // Copyright 2026 Ian Sundahl, Volley Studios. SPDX-License-Identifier: Apache-2.0
 #include "Speech/SherpaOnnxSpeechToTextBackend.h"
 #include "ILocalSpeechToTextBackend.h"
+#include "LocalMultimodalLLMModule.h"
 
 #if LOCAL_MULTIMODAL_LLM_WITH_SHERPA
 
@@ -79,8 +80,8 @@ public:
         }
         if (Config.bUseGpu)
         {
-            OutError = TEXT("This packaged sherpa-onnx provider is CPU-only; disable bUseGpu or provide a GPU-enabled provider module");
-            return false;
+            UE_LOG(LogLocalMultimodalLLM, Warning,
+                TEXT("The packaged sherpa-onnx STT provider is CPU-only; ignoring Use GPU and continuing on CPU"));
         }
 
         const FString Directory = ResolveModelDirectory(Config.ModelPath);

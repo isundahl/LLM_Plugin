@@ -1,6 +1,6 @@
 # Fab listing worksheet
 
-This is copy-ready publisher material for Local Multimodal LLM v0.2.0. Replace
+This is copy-ready publisher material for Local Multimodal LLM v0.3.0. Replace
 only the fields marked `TODO` after the publisher account is approved.
 
 ## Product identity
@@ -77,7 +77,7 @@ This beta release supports Unreal Engine 5.8 on Win64. Starter Core includes
 CPU and Vulkan; CUDA is a separate optional accelerator. CPU fallback works but
 can be substantially slower. Vision has an experimental C++/Blueprint path but
 requires a developer-supplied matching projector and is not part of the
-preconfigured starter stack. MTP speculative decoding is not enabled in v0.2.
+preconfigured starter stack. MTP speculative decoding is not enabled in v0.3.
 
 Local models remain nondeterministic. Games must keep authoritative state and
 validate every mutating action in Unreal code. The MetaHuman characters,
@@ -121,7 +121,7 @@ data assets, and settings are exposed for use in customer Blueprints)
 **Important/Additional Notes:** Unreal Engine 5.8 code plug-in. Requires
 Unreal Engine's built-in Audio Capture plug-in for microphone
 input. One source compile is required after installation. Starter Core includes
-Gemma 4 E2B IT QAT Q4 GGUF, Parakeet Unified English 0.6B INT8, Pocket TTS
+Gemma 4 E2B IT QAT Q4 GGUF, Parakeet TDT 0.6B v3 INT8, Pocket TTS
 INT8 with four starter references, and CPU/Vulkan inference. Runtime network
 access and Python are not required. CUDA 12 is a separate optional accelerator.
 CPU fallback can be substantially slower. Vision is experimental and requires
@@ -153,7 +153,7 @@ speech, function calling, character memory, and Unreal Engine.
 
 ## Version notes for reviewers
 
-Version 0.2 beta update for Unreal Engine 5.8 Win64. The supplied project-file ZIP
+Version 0.3 beta update for Unreal Engine 5.8 Win64. The supplied project-file ZIP
 contains exactly one self-contained code plug-in folder. It includes source,
 Config, Content, Resources, native CPU/Vulkan and speech runtimes under the
 clearly marked `Source/ThirdParty` folders, the approved
@@ -196,13 +196,13 @@ Fab separately requires the publisher to submit its Third Party Software
 Declaration form when **This product uses third party software** is selected.
 Use the public source repository's `THIRD_PARTY_NOTICES.md` and the publisher's
 model records as the declaration inventory. These records are not copied into
-the Fab product archive. The v0.1 Starter Core submission includes:
+the Fab product archive. The v0.3 Starter Core submission includes:
 
 - llama.cpp / ggml / libmtmd, pinned commit `2969d6d15`, MIT license;
 - sherpa-onnx `1.13.2`, Apache 2.0;
 - ONNX Runtime, MIT;
 - Gemma 4 E2B IT QAT GGUF, Apache 2.0;
-- Parakeet Unified English 0.6B INT8, NVIDIA Open Model License;
+- Parakeet TDT 0.6B v3 INT8, CC BY 4.0;
 - Pocket TTS INT8 model assets, CC BY 4.0;
 - four Voice-Zero reference recordings, CC0.
 

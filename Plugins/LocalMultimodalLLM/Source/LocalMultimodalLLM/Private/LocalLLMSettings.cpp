@@ -4,6 +4,8 @@
 #include "Models/LocalLLMModelRegistry.h"
 #include "ILocalSpeechToTextBackend.h"
 #include "ILocalTextToSpeechBackend.h"
+#include "LocalMultimodalLLMModule.h"
+#include "UObject/UnrealType.h"
 
 ULocalLLMSettings::ULocalLLMSettings()
 {
@@ -15,7 +17,7 @@ ULocalLLMSettings::ULocalLLMSettings()
 
     SpeechToText.Provider = TEXT("sherpa-onnx");
     SpeechToText.ModelPath =
-        TEXT("Models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming");
+        TEXT("Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8");
     SpeechToText.Language = TEXT("en");
     SpeechToText.DecodingMethod = TEXT("modified_beam_search");
     SpeechToText.MaxActivePaths = 4;
@@ -55,3 +57,15 @@ TArray<FString> ULocalLLMSettings::GetAvailableTextToSpeechProviders() const
         Result.Add(Provider.ToString());
     return Result;
 }
+
+#if WITH_EDITOR
+void ULocalLLMSettings::PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent)
+{
+    Super::PostEditChangeProperty(PropertyChangedEvent);
+    if (PropertyChangedEvent.GetPropertyName() ==
+        GET_MEMBER_NAME_CHECKED(ULocalLLMSettings, LogDetail))
+    {
+        ApplyLocalLLMConfiguredLogVerbosity();
+    }
+}
+#endif

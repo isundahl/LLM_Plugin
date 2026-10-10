@@ -14,7 +14,7 @@ published as an optional standalone **Starter Model Pack** for modular installs.
 | Role | Tested asset | Approximate size | Governing terms |
 | --- | --- | ---: | --- |
 | LLM | Gemma 4 E2B IT QAT, Unsloth `UD-Q4_K_XL` GGUF | 2.50 GB | Apache 2.0 |
-| Speech to text | Parakeet Unified English 0.6B INT8 sherpa-onnx export | 633 MB | NVIDIA Open Model License |
+| Speech to text | Parakeet TDT 0.6B v3 INT8 sherpa-onnx export | 639 MiB | CC BY 4.0 |
 | Text to speech | Pocket TTS INT8 sherpa-onnx export | 194 MB | CC BY 4.0 |
 | Starter voices | Caro Davy, Bill Boerst, Peter Yearsley, and Stuart Bell Pocket references | about 2.8 MiB | CC0 / Voice-Zero |
 
@@ -22,7 +22,7 @@ The current tested default is **Gemma 4 E2B**, not E4B. E4B can be offered as
 an optional higher-capability profile after it receives the same native and
 roleplay benchmark coverage.
 
-The v1 Starter profile does not distribute a projector or MTP file. Vision is
+The v0.2 Starter profile does not distribute a projector or MTP file. Vision is
 nevertheless usable as a development feature through the existing Blueprint
 image node and llama.cpp/libmtmd when a project supplies a matching projector
 and custom manifest. The default Gemma manifest disables vision and native
@@ -55,7 +55,7 @@ The CUDA figure is not a typo. The four measured files total 966,875,648 bytes
     Gemma4E2B/
       gemma-4-e2b-it-qat.localllm.json
       gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf
-    sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming/
+    sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/
       encoder.int8.onnx
       decoder.int8.onnx
       joiner.int8.onnx
@@ -108,9 +108,11 @@ Commercial use does not remove attribution and notice obligations.
   voice references with separate commercial rights. Preserve the relicensing
   evidence recorded in the model notice. The four plug-in starter voices are
   CC0 Voice-Zero recordings.
-- **Parakeet:** include the NVIDIA Open Model License Agreement and a Notice file
-  containing `Licensed by NVIDIA Corporation under the NVIDIA Open Model
-  License`. Record the NVIDIA base model and sherpa-onnx export source/revision.
+- **Parakeet:** include CC BY 4.0, credit NVIDIA as the model author, and record
+  the `nvidia/parakeet-tdt-0.6b-v3` base model plus the exact sherpa-onnx export.
+  The v3 model automatically detects 25 European languages and provides
+  punctuation and capitalization. The current plug-in API does not expose the
+  model's word- or segment-level timestamps.
 - Include hashes for every distributed weight and rerun native model, STT, and
   TTS smoke tests against the exact staged files.
 

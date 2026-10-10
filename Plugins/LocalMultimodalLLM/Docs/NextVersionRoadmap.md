@@ -4,6 +4,18 @@ Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
 
 This roadmap deliberately prioritizes reliability and a small core over accumulating providers and features. Complete the release gate before adding broad new capability.
 
+## v0.3 first-run reliability status
+
+Development has started on a compatibility-preserving usability pass. The
+initial changes add one plug-in-wide logging level, tolerate stale GPU flags on
+the bundled CPU-only speech providers, suppress empty speech deltas, and make
+automatic-recipient failures explain why each candidate was rejected. A
+readiness summary, controller-input clarification, and UE 5.8 MetaHuman/body
+diagnostics are now implemented. Clean Editor, Development, Shipping, archive
+validation, and packaged Win64 launch gates pass; a signed-out download check
+remains required after upload. New model providers are intentionally out of
+scope.
+
 ## v0.2 beta status
 
 The first v0.2 architecture milestone is implemented:
@@ -85,6 +97,17 @@ The proposed Blueprint/API flow is detailed in [ConversationRouting.md](Conversa
 ### Production speech hardening
 
 - Profile the implemented native `pocket-tts` sherpa-onnx provider on representative low-end CPUs.
+- Keep the tested `sherpa-onnx-pocket-tts-int8-2026-01-26` bundle as the
+  Starter default until a newer Pocket release has an official or independently
+  reproducible sherpa-onnx export, audited redistribution terms, and equivalent
+  Win64 streaming/cancellation tests. Upstream Pocket TTS has advanced beyond
+  this export, but replacing a working Starter model with an unqualified
+  community conversion would be a regression risk.
+- Benchmark optional native sherpa-onnx alternatives without adding them to the
+  default download: Supertonic or Kitten for a compact fixed-voice tier,
+  Kokoro for a larger multi-speaker quality tier, and ZipVoice when zero-shot
+  voice cloning is worth its additional model/vocoder complexity. Audit each
+  model and voice license independently before redistribution.
 - Prototype an optional native `audio.cpp` provider behind the existing TTS
   registry rather than replacing the proven providers immediately. Benchmark
   PocketTTS and Chatterbox parity, true time to first playable PCM, sustained

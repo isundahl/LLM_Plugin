@@ -1,7 +1,7 @@
 {
   "FileVersion": 3,
-  "Version": 2,
-  "VersionName": "0.2.0-beta",
+  "Version": 3,
+  "VersionName": "0.3.0-beta",
   "EngineVersion": "5.8",
   "FriendlyName": "Local Multimodal LLM - MetaHuman Bridge",
   "Description": "Optional MetaHuman Audio Live Link bridge for Local Multimodal LLM streamed speech.",

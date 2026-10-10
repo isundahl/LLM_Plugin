@@ -18,7 +18,7 @@ preconfigured project paths.
 Developers only need **Use a custom model** when building directly from source
 or replacing those defaults. See [Starter Models](StarterModels.md).
 
-## 1. Current v1 scope
+## 1. Current v0.3 scope
 
 Available now:
 
@@ -33,6 +33,11 @@ Available now:
 - a provider-neutral text-to-speech component, native Pocket provider,
   development NeuTTS-2E and Chatterbox providers, and a deterministic mock
   provider for non-Shipping tests.
+- a high-level conversation router and embodied character component that
+  automatically register NPCs, create isolated sessions, select per-character
+  voices, and queue generated speech;
+- request-level Pocket voice switching across four bundled voices while
+  compatible character components share one native Pocket model runtime.
 
 Important boundaries:
 
@@ -45,10 +50,10 @@ Important boundaries:
   Editor/Development evaluation. They are intentionally unavailable in
   Shipping builds; NeuTTS-2E is CPU-based with four fixed speakers, while
   Chatterbox is a heavier CUDA/reference-cloning option.
-- MTP/speculative decoding is deferred from the v1 Starter profile. Custom
+- MTP/speculative decoding is deferred from the v0.3 Starter profile. Custom
   manifests may describe a draft sidecar for future compatibility, but the
   current runtime does not execute speculative generation.
-- The v1 Starter profile uses Parakeet for speech input. Vision is available as
+- The v0.3 Starter profile uses Parakeet v3 for speech input. Vision is available as
   a development feature through `Submit Image For Session` and libmtmd, but it
   requires a custom vision-capable manifest and matching projector. The
   default Gemma Starter manifest disables projector loading.
@@ -199,12 +204,23 @@ Tools are optional. When ready, create a **Local LLM Tool Set** containing only 
 The Starter path does not require a session map, response accumulator, manual
 `OnTextDelta` binding, or a hand-built TTS request.
 
-On one persistent player, controller, or dialogue-manager actor:
+On the Player Controller or player Pawn that already owns input (recommended),
+or on one persistent dialogue-manager actor:
 
 1. Add **Local LLM Conversation Router**.
 2. Optionally assign a `World Sheet`.
 3. Leave **Auto Load Default Model**, **Auto Discover Characters**, and
    **Auto Queue Character Speech** enabled.
+
+A standalone dialogue-manager actor placed in the level is supported; the
+router does not need to be physically attached to the player. Placing the
+actor alone does not enable its input events. By default its
+attention query uses the first Player Controller's camera viewpoint. If the
+push-to-talk key event itself lives in that standalone actor, set the placed
+actor's **Auto Receive Input** to **Player 0** (or call **Enable Input**), or
+forward the action from the player/controller input graph. Set **Attention
+Source Actor** explicitly for VR heads, third-person aim pivots, split-screen,
+or any camera whose forward direction differs from Player 0's view.
 
 On every NPC actor that can converse:
 
@@ -243,7 +259,8 @@ V Released -> End Routed Push To Talk
 `Begin Routed Push To Talk` chooses and freezes at most one eligible character
 using the configured view/focus/proximity score, prewarms that character's
 voice, and starts capture for its session. Release submits to that same
-session. `Begin Routed Push To Talk For Character` remains available for a
+session. This is automatic recipient selection, not a character-selection UI.
+`Begin Routed Push To Talk For Character` remains available for a
 game-owned explicit interaction target.
 
 For characters spawned after BeginPlay, add a `Local LLM Character` component
@@ -311,6 +328,29 @@ Enable **Create Dialogue Overlay** on the coordinator to create the asset-indepe
 ### Showcase idle presentation
 
 Each character entry supports a base **Idle Animation**, an **Attentive Idle Animation** used while that character is the selected recipient, a **Speaking Animation**, and an **Ambient Idle Animations** array. Ambient clips are scheduled only while the character is unoccupied; movement, gestures, speaking, and active attention take priority. Empty optional slots are safe and produce no additional work. Use Manny-compatible sequences that begin and end near the base idle pose for the cleanest transition through the bundled MetaHuman retargeter.
+
+### Optional MetaHuman Audio Live Link companion
+
+The companion plug-in drives facial curves only; it does not own the
+MetaHuman's body animation. `Character Id` routes dialogue/TTS and must match
+the Local LLM character sheet. `Live Link Subject Name` identifies the face
+stream. Its literal text is project-defined, but it must be unique and exactly
+match the Audio Live Link subject selected by that MetaHuman's Face setup.
+
+UE 5.8 MetaHumans may expose one Live Link route rather than the separate
+ARKit/Live Link branches shown by older templates. Use the route that feeds the
+Face animation and do not recreate the older branch. Taro, Ada, and Dean are
+walkthrough/demo characters; no MetaHuman character or demo map is shipped.
+
+`Configure Bundled Body Idle` is an optional convenience helper, not a lip-sync
+requirement. It runs at BeginPlay and uses the normal UE 5.8 Manny source mesh,
+`MM_Idle`, and the walkthrough's male/female medium-narrow retarget AnimBP when
+its override fields are empty. If the MetaHuman already has working body
+animation, disable the helper. For another body type or custom animation stack,
+set **Body Idle Source Mesh**, **Body Idle Animation**, and especially **Body
+Idle Retarget Anim Instance Class** to a compatible set. The startup log now
+names every resolved asset or the exact missing/incompatible setting. Do not
+run this initialization from the Construction Script.
 
 ## 5. Optional typed conversation test
 
@@ -483,7 +523,7 @@ preserve large whisper/yell dynamics.
 
 ## 11. Saving and restoring
 
-The subsystem owns live sessions. For a v1 game save, explicitly store game-authoritative source data:
+The subsystem owns live sessions. For a v0.2 game save, explicitly store game-authoritative source data:
 
 - character and world asset identifiers;
 - mutable world facts and revision;
@@ -525,11 +565,42 @@ Before expanding the scene, confirm:
 
 ## 14. Troubleshooting
 
+### Logging and first-run diagnostics
+
+Project Settings > Plugins > Local Multimodal LLM > Diagnostics exposes one
+plug-in-wide **Log Detail** control:
+
+- **Quiet** keeps warnings and errors only for normal shipped gameplay;
+- **Normal** reports lifecycle, selected backend, sessions, transcripts, and
+  actionable routing state without native per-layer output; and
+- **Full Debug** enables verbose and very-verbose output across the core,
+  router, microphone, character, and optional MetaHuman bridge categories.
+
+The setting applies immediately in the editor. Unreal's standard logging
+controls remain available for temporary overrides. For example, use
+`-LogCmds="LogLocalMultimodalLLM VeryVerbose,LogLocalLLMConversationRouter VeryVerbose,LogLocalLLMMicrophone VeryVerbose,LogLocalLLMCharacter VeryVerbose,LogMetaHumanPocketBridge VeryVerbose"`
+for a complete launch log, or replace `VeryVerbose` with `Warning` to suppress
+routine output. Do not leave Full Debug enabled in a public Shipping build
+unless the additional dialogue and diagnostics are intentionally being logged.
+
 **No models appear:** Check the manifest extension, artifact paths, discovery directories, and `Get Available Models` status text.
 
 **Responses look mocked:** Set Project Settings > Local Multimodal LLM > Backend to `llama.cpp` and reload.
 
 **No response after loading:** Wait for `ModelLoaded`, confirm a valid session, and log every `Error`/`Warning` event.
+
+**`No dialogue recipient selected`:** The router is active, but it found no
+single eligible recipient. Beginning with v0.3, the same log entry explains
+which characters were unready, inaudible, out of range, below the minimum
+score, or ambiguous. Confirm that
+each NPC has a Local LLM Character component with a valid, unique character
+sheet; `Auto Register`, `Can Respond`, and `Can Hear` are enabled; startup logged
+`Created dialogue participant ... -> session ...`; and the player is facing one
+ready NPC inside its hearing radius. Two similarly scored NPCs are deliberately
+rejected when their scores fall within the router's ambiguity margin. For a
+standalone manager, verify Player 0 input and the attention source described in
+section 4. `Begin Routed Push To Talk For Character` bypasses automatic
+selection and is the fastest diagnostic for an otherwise ready session.
 
 **The wrong character speaks:** Inspect `OnParticipantHeardDialogue`, the
 router's attention source, hearing radii, facing/proximity scores, readiness,
@@ -549,6 +620,25 @@ Parakeet STT. Native projector audio remains outside the supported Starter
 workflow even when a particular development projector advertises audio.
 
 **Microphone captures nothing:** Check Windows microphone permission, selected device, calibration events, and the active dB threshold.
+
+**Pressing push-to-talk produces no router or microphone log:** The input
+event is not reaching the router. Put the router on the Player Controller/player
+Pawn, forward the input action from there, or enable Player 0 input on the
+standalone manager actor. A manager being present in the level is not enough.
+
+**Parakeet or Pocket stops after enabling Use GPU:** The Starter sherpa-onnx
+speech runtime is CPU-only. Beginning with v0.3, both bundled providers ignore
+this stale checkbox with a warning and continue on CPU. GPU selection for the
+primary llama.cpp dialogue model is independent and remains supported through
+Vulkan or the optional CUDA accelerator.
+
+**MetaHuman lips move but the body remains still:** Face Audio Live Link and
+body animation are independent. Keep the MetaHuman's existing body animation
+system, or enable the bridge's body-idle helper and use a compatible source
+mesh, idle animation, and retarget AnimBP. The walkthrough default is only the
+standard male/female medium-narrow setup; assign **Body Idle Retarget Anim
+Instance Class** for another body type. Check `LogMetaHumanPocketBridge` for the
+resolved Body mesh and asset paths.
 
 **Tool JSON appears as dialogue or is rejected:** Confirm a compatible model/tool format, registered tool name, exact schema, required fields, and allowed values.
 

@@ -33,7 +33,7 @@ project's credits or documentation:
 - Do not manually define `LOCAL_MULTIMODAL_LLM_WITH_LLAMA`; Build.cs derives it
   from the available native artifacts.
 - Vision is a development feature and requires a matching projector; it is not
-  part of the v0.1 Starter path.
+  part of the current Starter path.
 
 ## Validation
 

@@ -1,5 +1,6 @@
 // Copyright 2026 Ian Sundahl, Volley Studios. SPDX-License-Identifier: Apache-2.0
 #include "LocalMultimodalLLMModule.h"
+#include "LocalLLMSettings.h"
 #include "ILocalSpeechToTextBackend.h"
 #include "ILocalSpeakerEmbeddingBackend.h"
 #include "ILocalTextToSpeechBackend.h"
@@ -15,6 +16,28 @@
 #endif
 
 DEFINE_LOG_CATEGORY(LogLocalMultimodalLLM);
+
+ELogVerbosity::Type GetLocalLLMConfiguredLogVerbosity()
+{
+    const ULocalLLMSettings* Settings = GetDefault<ULocalLLMSettings>();
+    switch (Settings ? Settings->LogDetail : ELocalLLMLogDetail::Normal)
+    {
+    case ELocalLLMLogDetail::Quiet: return ELogVerbosity::Warning;
+    case ELocalLLMLogDetail::Debug: return ELogVerbosity::VeryVerbose;
+    default: return ELogVerbosity::Log;
+    }
+}
+
+void ApplyLocalLLMConfiguredLogVerbosity()
+{
+#if !NO_LOGGING
+    const ELogVerbosity::Type Verbosity = GetLocalLLMConfiguredLogVerbosity();
+    LogLocalMultimodalLLM.SetVerbosity(Verbosity);
+    LogLocalLLMCharacter.SetVerbosity(Verbosity);
+    LogLocalLLMConversationRouter.SetVerbosity(Verbosity);
+    LogLocalLLMMicrophone.SetVerbosity(Verbosity);
+#endif
+}
 
 namespace
 {
@@ -128,6 +151,7 @@ private:
 
 void FLocalMultimodalLLMModule::StartupModule()
 {
+    ApplyLocalLLMConfiguredLogVerbosity();
 #if !UE_BUILD_SHIPPING
     FLocalSpeechToTextBackendRegistry::Register(TEXT("mock"),
         []() { return MakeUnique<FMockSpeechToTextBackend>(); });

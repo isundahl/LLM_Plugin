@@ -15,6 +15,8 @@ Requested credit: Local Multimodal LLM created by Ian Sundahl and Volley Studios
 
 - Plugin overview and Quick Start: Plugins/LocalMultimodalLLM/README.md
 - Complete integration guide: Plugins/LocalMultimodalLLM/Docs/UserGuide.md
+- v0.2 changes and migration: Plugins/LocalMultimodalLLM/Docs/ReleaseNotes-0.2.md
+- v0.3 reliability and integration changes: Plugins/LocalMultimodalLLM/Docs/ReleaseNotes-0.3.md
 - Starter packages and model manifests: Plugins/LocalMultimodalLLM/Docs/StarterModels.md
 - Shipping and packaging: Plugins/LocalMultimodalLLM/Docs/Packaging.md
 - Speech input: Plugins/LocalMultimodalLLM/Docs/SpeechToText.md

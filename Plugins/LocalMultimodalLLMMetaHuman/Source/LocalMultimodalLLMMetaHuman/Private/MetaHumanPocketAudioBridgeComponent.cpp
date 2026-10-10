@@ -1,6 +1,7 @@
 #include "MetaHumanPocketAudioBridgeComponent.h"
 
 #include "LocalLLMTextToSpeechComponent.h"
+#include "LocalMultimodalLLMModule.h"
 #include "MetaHumanAudioBaseLiveLinkSubject.h"
 #include "MetaHumanAudioBaseLiveLinkSubjectSettings.h"
 #include "MetaHumanLocalLiveLinkSource.h"
@@ -128,6 +129,9 @@ UMetaHumanPocketAudioBridgeComponent::UMetaHumanPocketAudioBridgeComponent()
 void UMetaHumanPocketAudioBridgeComponent::BeginPlay()
 {
     Super::BeginPlay();
+#if !NO_LOGGING
+    LogMetaHumanPocketBridge.SetVerbosity(GetLocalLLMConfiguredLogVerbosity());
+#endif
     if (bConfigureBundledBodyIdle) InitializeMetaHumanBodyIdle();
     if (bInitializeOnBeginPlay) InitializeMetaHumanAudioBridge();
     if (bInitializeTextToSpeechOnBeginPlay && ResolveTextToSpeechComponent())
@@ -140,7 +144,12 @@ bool UMetaHumanPocketAudioBridgeComponent::InitializeMetaHumanBodyIdle()
 {
     if (IsValid(BodyIdleSource)) return true;
     AActor* Owner = GetOwner();
-    if (!IsValid(Owner) || !Owner->GetRootComponent()) return false;
+    if (!IsValid(Owner) || !Owner->GetRootComponent())
+    {
+        UE_LOG(LogMetaHumanPocketBridge, Warning,
+            TEXT("Could not configure body idle: the bridge has no valid owner/root component"));
+        return false;
+    }
 
     USkeletalMeshComponent* Body = nullptr;
     TArray<USkeletalMeshComponent*> SkeletalMeshes;
@@ -156,30 +165,66 @@ bool UMetaHumanPocketAudioBridgeComponent::InitializeMetaHumanBodyIdle()
     if (!Body || !Body->GetSkeletalMeshAsset())
     {
         UE_LOG(LogMetaHumanPocketBridge, Warning,
-            TEXT("Could not configure body idle for %s: no MetaHuman Body skeletal mesh was found"),
+            TEXT("Could not configure body idle for %s: no skeletal mesh component named 'Body' with a mesh asset was found. "
+                 "Disable Configure Bundled Body Idle when another animation system owns the body."),
             *GetNameSafe(Owner));
         return false;
     }
 
-    USkeletalMesh* SourceMesh = LoadObject<USkeletalMesh>(nullptr,
-        TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
+    const bool bHasSourceMeshOverride = !BodyIdleSourceMesh.IsNull();
+    USkeletalMesh* SourceMesh = BodyIdleSourceMesh.LoadSynchronous();
+    if (!SourceMesh && !bHasSourceMeshOverride)
+    {
+        SourceMesh = LoadObject<USkeletalMesh>(nullptr,
+            TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
+    }
+
+    const bool bHasIdleOverride = !BodyIdleAnimation.IsNull();
     UAnimationAsset* IdleAnimation = BodyIdleAnimation.LoadSynchronous();
-    if (!IdleAnimation)
+    if (!IdleAnimation && !bHasIdleOverride)
     {
         IdleAnimation = LoadObject<UAnimationAsset>(nullptr,
             TEXT("/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle.MM_Idle"));
     }
 
     const bool bFemaleBody = Body->GetSkeletalMeshAsset()->GetName().StartsWith(TEXT("f_"));
-    UClass* RetargetClass = LoadClass<UAnimInstance>(nullptr,
-        bFemaleBody
-            ? TEXT("/Game/MetaHumans/Common/Common/Animation/Retargeting/ABP_MetaHuman_f_med_nrw_Retargeting.ABP_MetaHuman_f_med_nrw_Retargeting_C")
-            : TEXT("/Game/MetaHumans/Common/Common/Animation/Retargeting/ABP_MetaHuman_m_med_nrw_Retargeting.ABP_MetaHuman_m_med_nrw_Retargeting_C"));
-    if (!SourceMesh || !IdleAnimation || !RetargetClass)
+    const bool bHasRetargetOverride = !BodyIdleRetargetAnimInstanceClass.IsNull();
+    UClass* RetargetClass = BodyIdleRetargetAnimInstanceClass.LoadSynchronous();
+    const TCHAR* DefaultRetargetPath = bFemaleBody
+        ? TEXT("/Game/MetaHumans/Common/Common/Animation/Retargeting/ABP_MetaHuman_f_med_nrw_Retargeting.ABP_MetaHuman_f_med_nrw_Retargeting_C")
+        : TEXT("/Game/MetaHumans/Common/Common/Animation/Retargeting/ABP_MetaHuman_m_med_nrw_Retargeting.ABP_MetaHuman_m_med_nrw_Retargeting_C");
+    if (!RetargetClass && !bHasRetargetOverride)
+    {
+        RetargetClass = LoadClass<UAnimInstance>(nullptr, DefaultRetargetPath);
+    }
+
+    if (!SourceMesh)
     {
         UE_LOG(LogMetaHumanPocketBridge, Warning,
-            TEXT("Could not configure body idle for %s: a Manny or MetaHuman retarget asset is missing"),
-            *GetNameSafe(Owner));
+            TEXT("Could not configure body idle for %s: %s source skeletal mesh could not be loaded%s"),
+            *GetNameSafe(Owner),
+            bHasSourceMeshOverride ? TEXT("the configured") : TEXT("the default SKM_Manny_Simple"),
+            bHasSourceMeshOverride ? *FString::Printf(TEXT(" (%s)"), *BodyIdleSourceMesh.ToSoftObjectPath().ToString()) : TEXT(""));
+        return false;
+    }
+    if (!IdleAnimation)
+    {
+        UE_LOG(LogMetaHumanPocketBridge, Warning,
+            TEXT("Could not configure body idle for %s: %s idle animation could not be loaded%s"),
+            *GetNameSafe(Owner), bHasIdleOverride ? TEXT("the configured") : TEXT("the default MM_Idle"),
+            bHasIdleOverride ? *FString::Printf(TEXT(" (%s)"), *BodyIdleAnimation.ToSoftObjectPath().ToString()) : TEXT(""));
+        return false;
+    }
+    if (!RetargetClass)
+    {
+        UE_LOG(LogMetaHumanPocketBridge, Warning,
+            TEXT("Could not configure body idle for %s (body mesh %s): %s retarget AnimBP could not be loaded (%s). "
+                 "Assign Body Idle Retarget Anim Instance Class for this MetaHuman body type, or disable Configure Bundled Body Idle."),
+            *GetNameSafe(Owner), *Body->GetSkeletalMeshAsset()->GetName(),
+            bHasRetargetOverride ? TEXT("the configured") : TEXT("the walkthrough medium/narrow"),
+            bHasRetargetOverride
+                ? *BodyIdleRetargetAnimInstanceClass.ToSoftObjectPath().ToString()
+                : DefaultRetargetPath);
         return false;
     }
 
@@ -216,9 +261,10 @@ bool UMetaHumanPocketAudioBridgeComponent::InitializeMetaHumanBodyIdle()
     Body->AddTickPrerequisiteComponent(BodyIdleSource);
 
     UE_LOG(LogMetaHumanPocketBridge, Display,
-        TEXT("Configured bundled body idle for %s using %s retargeting; source animation=%s"),
-        *Owner->GetName(), bFemaleBody ? TEXT("female") : TEXT("male"),
-        *IdleAnimation->GetPathName());
+        TEXT("Configured body idle for %s: body=%s, source mesh=%s, animation=%s, retarget AnimBP=%s%s"),
+        *Owner->GetName(), *Body->GetSkeletalMeshAsset()->GetPathName(),
+        *SourceMesh->GetPathName(), *IdleAnimation->GetPathName(), *RetargetClass->GetPathName(),
+        bHasRetargetOverride ? TEXT(" (override)") : TEXT(" (walkthrough default)"));
     return true;
 }
 

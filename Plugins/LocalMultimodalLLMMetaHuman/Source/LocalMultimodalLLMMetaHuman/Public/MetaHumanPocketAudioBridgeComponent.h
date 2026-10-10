@@ -9,6 +9,8 @@
 class ULocalLLMTextToSpeechComponent;
 class FMetaHumanPocketLiveLinkSource;
 class UAnimationAsset;
+class UAnimInstance;
+class USkeletalMesh;
 class USkeletalMeshComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
@@ -83,6 +85,23 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Local LLM Demo|Body Animation",
         meta=(EditCondition="bConfigureBundledBodyIdle"))
     TSoftObjectPtr<UAnimationAsset> BodyIdleAnimation;
+
+    /**
+     * Optional source skeleton for the body idle. Empty uses the standard UE 5.8
+     * SKM_Manny_Simple template asset. Set this together with a compatible
+     * retarget AnimBP when the project uses a different source skeleton.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Local LLM Demo|Body Animation",
+        meta=(EditCondition="bConfigureBundledBodyIdle", AdvancedDisplay))
+    TSoftObjectPtr<USkeletalMesh> BodyIdleSourceMesh;
+
+    /**
+     * Optional retarget AnimBP for this MetaHuman body. Empty selects the bundled
+     * male/female medium-narrow MetaHuman retargeter used by the walkthrough.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Local LLM Demo|Body Animation",
+        meta=(EditCondition="bConfigureBundledBodyIdle", AdvancedDisplay))
+    TSoftClassPtr<UAnimInstance> BodyIdleRetargetAnimInstanceClass;
 
     /** Applied to the resolved TTS component so a placed bridge is self-contained. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Local LLM Demo|Text To Speech")

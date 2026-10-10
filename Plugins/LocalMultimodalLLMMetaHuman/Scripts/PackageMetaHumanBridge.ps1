@@ -2,7 +2,7 @@
 param(
     [string]$ProjectRoot,
     [string]$OutputDirectory,
-    [string]$VersionLabel = "0.2.0-beta-UE5.8"
+    [string]$VersionLabel = "0.3.0-beta-UE5.8"
 )
 
 $ErrorActionPreference = "Stop"

@@ -17,19 +17,24 @@ stored in Git history.
 
 Start with the [plugin README](Plugins/LocalMultimodalLLM/README.md) for
 installation, model setup, licensing notes, and the Blueprint quick start.
+The [v0.3 release notes](Plugins/LocalMultimodalLLM/Docs/ReleaseNotes-0.3.md)
+summarize the latest first-run reliability, speech, logging, and MetaHuman
+integration changes. The
+[v0.2 release notes](Plugins/LocalMultimodalLLM/Docs/ReleaseNotes-0.2.md)
+cover the router/character workflow and v0.1 compatibility.
 
-## v0.2.0-beta downloads
+## v0.3.0-beta downloads
 
 **Starter Core** is the normal self-contained UE 5.8 Win64 package. It includes
 the plug-in, CPU/Vulkan runtimes, Gemma 4 E2B, Parakeet STT, Pocket TTS, four
 starter voice references, and the applicable license notices.
 
-- [Fab Starter Core (self-contained)](https://downloads.volleyballersvr.com/LocalMultimodalLLM-0.2.0-beta-UE5.8-Fab-Starter-Core-Win64.zip)
-- [CUDA 12 Accelerator (optional NVIDIA add-on)](https://downloads.volleyballersvr.com/supplementary/v0.2.0-beta/LocalMultimodalLLM-0.2.0-beta-CUDA12-Accelerator-Win64.zip)
-- [Plug-in Core (alternative download without model weights)](https://downloads.volleyballersvr.com/supplementary/v0.2.0-beta/LocalMultimodalLLM-0.2.0-beta-UE5.8-Plugin-Core-Win64.zip)
-- [Starter Model Pack (alternative model-only download)](https://downloads.volleyballersvr.com/supplementary/v0.2.0-beta/LocalMultimodalLLM-0.2.0-beta-Starter-Model-Pack.zip)
-- [MetaHuman Audio Live Link bridge (optional source companion)](https://downloads.volleyballersvr.com/supplementary/v0.2.0-beta/LocalMultimodalLLM-0.2.0-beta-UE5.8-MetaHuman-LiveLink-Bridge-Win64.zip)
-- [Supplementary SHA-256 checksums](https://downloads.volleyballersvr.com/supplementary/v0.2.0-beta/SUPPLEMENTARY_SHA256SUMS.txt)
+- [Fab Starter Core (self-contained)](https://downloads.volleyballersvr.com/LocalMultimodalLLM-0.3.0-beta-UE5.8-Fab-Starter-Core-Win64.zip)
+- [CUDA 12 Accelerator (optional NVIDIA add-on)](https://downloads.volleyballersvr.com/supplementary/v0.3.0-beta/LocalMultimodalLLM-0.3.0-beta-CUDA12-Accelerator-Win64.zip)
+- [Plug-in Core (alternative download without model weights)](https://downloads.volleyballersvr.com/supplementary/v0.3.0-beta/LocalMultimodalLLM-0.3.0-beta-UE5.8-Plugin-Core-Win64.zip)
+- [Starter Model Pack (alternative model-only download)](https://downloads.volleyballersvr.com/supplementary/v0.3.0-beta/LocalMultimodalLLM-0.3.0-beta-Starter-Model-Pack.zip)
+- [MetaHuman Audio Live Link bridge (optional source companion)](https://downloads.volleyballersvr.com/supplementary/v0.3.0-beta/LocalMultimodalLLM-0.3.0-beta-UE5.8-MetaHuman-LiveLink-Bridge-Win64.zip)
+- [Supplementary SHA-256 checksums](https://downloads.volleyballersvr.com/supplementary/v0.3.0-beta/SUPPLEMENTARY_SHA256SUMS.txt)
 
 The Plug-in Core and Starter Model Pack are modular alternatives, not extra
 requirements for Starter Core users. Install the CUDA archive over an existing

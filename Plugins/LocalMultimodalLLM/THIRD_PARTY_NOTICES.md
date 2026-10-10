@@ -58,6 +58,16 @@ CC0. Attribution is not required, but this notice preserves provenance:
 
 EARS and Expresso recordings are CC BY-NC 4.0 and are not bundled.
 
+### Parakeet TDT 0.6B v3 model assets
+
+- Model author: NVIDIA Corporation
+- Base model: `nvidia/parakeet-tdt-0.6b-v3`
+- Tested sherpa-onnx bundle: `sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8`
+- License: Creative Commons Attribution 4.0
+- The bundled CPU INT8 export is redistributed without modification.
+- Upstream test recordings are used only for development validation and are
+  not included in release archives.
+
 ### NeuTTS model assets
 
 NeuTTS code and weights use the NeuTTS Open License v1.0. It permits

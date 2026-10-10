@@ -5,6 +5,7 @@
 
 #include "LocalLLMCharacterComponent.h"
 #include "LocalLLMConversationRouterComponent.h"
+#include "LocalLLMSettings.h"
 #include "UObject/UnrealType.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
@@ -41,6 +42,8 @@ bool FLocalLLMConversationRouterSurfaceTest::RunTest(const FString&)
     TestTrue(TEXT("Placed characters auto-register"), CharacterDefaults->bAutoRegister);
     TestTrue(TEXT("Placed characters auto-speak validated dialogue"),
         CharacterDefaults->bAutoSpeakGeneratedDialogue);
+    TestEqual(TEXT("Normal logging is the non-disruptive default"),
+        GetDefault<ULocalLLMSettings>()->LogDetail, ELocalLLMLogDetail::Normal);
 
     const FMulticastDelegateProperty* TextDelegate =
         FindFProperty<FMulticastDelegateProperty>(RouterClass, TEXT("OnCharacterText"));

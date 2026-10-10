@@ -128,8 +128,10 @@ private:
     void DiscoverCharacters();
     void CreatePendingSessions();
     void CreateSessionFor(ULocalLLMCharacterComponent* Character);
+    void LogReadinessSummaryIfComplete() const;
     bool BeginPushToTalkForParticipant(ULocalLLMCharacterComponent* Character);
     bool GetAttentionView(FVector& OutLocation, FVector& OutForward) const;
+    FString DescribeRecipientSelectionFailure() const;
     float ScoreParticipant(const ULocalLLMCharacterComponent* Character, const FVector& ViewLocation,
         const FVector& ViewForward, float& OutFacing, float& OutProximity, float& OutDistance) const;
     FLocalLLMDialogueParticipant MakeParticipantInfo(const ULocalLLMCharacterComponent* Character) const;

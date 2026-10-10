@@ -27,9 +27,13 @@ tokens.txt
 ```
 
 The included project configuration points to the supplied
-`Models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming`
-directory. The model is not loaded until audio actually needs transcription.
-The packaged provider is CPU-only so the primary LLM retains GPU memory.
+`Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8` directory. Parakeet TDT
+0.6B v3 automatically detects and transcribes 25 European languages and emits
+punctuation and capitalization. The plug-in currently consumes the transcript
+text; word- and segment-level timestamps from the upstream model are not yet
+exposed through the Blueprint API. The model is not loaded until audio actually
+needs transcription. The packaged provider is CPU-only so the primary LLM
+retains GPU memory.
 
 ## Adding another provider
 

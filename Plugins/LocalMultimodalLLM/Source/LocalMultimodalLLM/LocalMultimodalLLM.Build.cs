@@ -78,16 +78,12 @@ public class LocalMultimodalLLM : ModuleRules
                 "gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf"
             });
             AddOptionalStarterFiles(ProjectDir,
-                "Models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming", new[]
+                "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8", new[]
             {
                 "encoder.int8.onnx",
                 "decoder.int8.onnx",
                 "joiner.int8.onnx",
-                "tokens.txt",
-                "bias.md",
-                "explainability.md",
-                "privacy.md",
-                "safety.md"
+                "tokens.txt"
             });
             AddOptionalStarterFiles(ProjectDir,
                 "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26", new[]
@@ -103,7 +99,7 @@ public class LocalMultimodalLLM : ModuleRules
                 "README.md"
             });
             AddOptionalStarterFiles(ProjectDir, "ModelLicenses/Gemma4", new[] { "LICENSE", "NOTICE.md" });
-            AddOptionalStarterFiles(ProjectDir, "ModelLicenses/Parakeet", new[] { "LICENSE.pdf", "NOTICE.md" });
+            AddOptionalStarterFiles(ProjectDir, "ModelLicenses/Parakeet", new[] { "LICENSE", "NOTICE.md" });
             AddOptionalStarterFiles(ProjectDir, "ModelLicenses/PocketTTS", new[] { "LICENSE", "NOTICE.md" });
             AddOptionalStarterFiles(ProjectDir, "ModelLicenses/Voices", new[] { "LICENSE", "NOTICE.md" });
             AddOptionalStarterFiles(ProjectDir, "", new[] { "SHA256SUMS.txt" });
@@ -118,10 +114,9 @@ public class LocalMultimodalLLM : ModuleRules
             "gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf"
         });
         AddOptionalPluginStarterFiles(
-            "Models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming", new[]
+            "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8", new[]
         {
-            "encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt",
-            "bias.md", "explainability.md", "privacy.md", "safety.md"
+            "encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"
         });
         AddOptionalPluginStarterFiles(
             "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26", new[]
@@ -130,7 +125,7 @@ public class LocalMultimodalLLM : ModuleRules
             "text_conditioner.onnx", "vocab.json", "token_scores.json", "LICENSE", "README.md"
         });
         AddOptionalPluginStarterFiles("ModelLicenses/Gemma4", new[] { "LICENSE", "NOTICE.md" });
-        AddOptionalPluginStarterFiles("ModelLicenses/Parakeet", new[] { "LICENSE.pdf", "NOTICE.md" });
+        AddOptionalPluginStarterFiles("ModelLicenses/Parakeet", new[] { "LICENSE", "NOTICE.md" });
         AddOptionalPluginStarterFiles("ModelLicenses/PocketTTS", new[] { "LICENSE", "NOTICE.md" });
         AddOptionalPluginStarterFiles("ModelLicenses/Voices", new[] { "LICENSE", "NOTICE.md" });
         AddOptionalPluginStarterFiles("", new[] { "SHA256SUMS.txt" });

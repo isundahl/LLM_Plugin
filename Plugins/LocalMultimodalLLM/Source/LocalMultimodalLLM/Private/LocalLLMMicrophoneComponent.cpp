@@ -6,9 +6,10 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "LocalLLMSubsystem.h"
+#include "LocalMultimodalLLMModule.h"
 #include "Speech/LocalVoiceActivityDetector.h"
 
-DEFINE_LOG_CATEGORY_STATIC(LogLocalLLMMicrophone, Log, All);
+DEFINE_LOG_CATEGORY(LogLocalLLMMicrophone);
 
 namespace
 {

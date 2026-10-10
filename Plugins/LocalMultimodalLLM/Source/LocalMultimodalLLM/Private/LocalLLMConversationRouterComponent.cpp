@@ -9,10 +9,12 @@
 #include "LocalLLMCharacterComponent.h"
 #include "LocalLLMCharacterSheet.h"
 #include "LocalLLMMicrophoneComponent.h"
+#include "LocalLLMSettings.h"
 #include "LocalLLMSubsystem.h"
 #include "LocalLLMTextToSpeechComponent.h"
+#include "LocalMultimodalLLMModule.h"
 
-DEFINE_LOG_CATEGORY_STATIC(LogLocalLLMConversationRouter, Log, All);
+DEFINE_LOG_CATEGORY(LogLocalLLMConversationRouter);
 
 ULocalLLMConversationRouterComponent::ULocalLLMConversationRouterComponent()
 {
@@ -81,7 +83,7 @@ bool ULocalLLMConversationRouterComponent::BeginRoutedPushToTalk()
     {
         OnNoRecipient.Broadcast();
         UE_LOG(LogLocalLLMConversationRouter, Display,
-            TEXT("No unambiguous ready dialogue recipient is in view and hearing range"));
+            TEXT("No dialogue recipient selected: %s"), *DescribeRecipientSelectionFailure());
         return false;
     }
     return BeginPushToTalkForParticipant(FindCharacterBySession(Best.SessionId));
@@ -290,6 +292,31 @@ void ULocalLLMConversationRouterComponent::CreateSessionFor(ULocalLLMCharacterCo
         *SessionId.ToString(EGuidFormats::DigitsWithHyphensLower));
 }
 
+void ULocalLLMConversationRouterComponent::LogReadinessSummaryIfComplete() const
+{
+    if (!bModelReady || Participants.IsEmpty()) return;
+    int32 ReadyParticipants = 0;
+    int32 AutomaticSpeechRoutes = 0;
+    for (const ULocalLLMCharacterComponent* Character : Participants)
+    {
+        if (!Character || !Character->IsDialogueParticipantReady()) continue;
+        ++ReadyParticipants;
+        if (bAutoQueueGeneratedSpeech && Character->bAutoSpeakGeneratedDialogue &&
+            Character->GetCharacterSpeechComponent())
+        {
+            ++AutomaticSpeechRoutes;
+        }
+    }
+    if (ReadyParticipants != Participants.Num()) return;
+
+    const ULocalLLMSettings* Settings = GetDefault<ULocalLLMSettings>();
+    const FName SpeechToTextProvider = Settings ? Settings->SpeechToText.Provider : NAME_None;
+    UE_LOG(LogLocalLLMConversationRouter, Display,
+        TEXT("Conversation system ready: model=ready, participants=%d/%d, STT=%s (loads on first use), automatic TTS routes=%d/%d"),
+        ReadyParticipants, Participants.Num(), *SpeechToTextProvider.ToString(),
+        AutomaticSpeechRoutes, Participants.Num());
+}
+
 bool ULocalLLMConversationRouterComponent::BeginPushToTalkForParticipant(
     ULocalLLMCharacterComponent* Character)
 {
@@ -338,6 +365,88 @@ bool ULocalLLMConversationRouterComponent::GetAttentionView(
         return false;
     }
     return !OutForward.IsNearlyZero();
+}
+
+FString ULocalLLMConversationRouterComponent::DescribeRecipientSelectionFailure() const
+{
+    FVector ViewLocation;
+    FVector ViewForward;
+    if (!GetAttentionView(ViewLocation, ViewForward))
+    {
+        return TEXT("no valid attention viewpoint; set Attention Source Actor or ensure a local Player Controller exists");
+    }
+    if (Participants.IsEmpty())
+    {
+        return TEXT("no Local LLM Character components are registered; enable Auto Discover or register a participant");
+    }
+
+    TArray<FString> Details;
+    float BestScore = -1.0f;
+    float SecondScore = -1.0f;
+    FString BestName;
+    for (const ULocalLLMCharacterComponent* Character : Participants)
+    {
+        if (!Character)
+        {
+            Details.Add(TEXT("invalid participant component"));
+            continue;
+        }
+        const FString Name = Character->ResolveDisplayName();
+        if (!Character->bCanRespond)
+        {
+            Details.Add(FString::Printf(TEXT("%s cannot respond"), *Name));
+            continue;
+        }
+        if (!Character->bCanHear)
+        {
+            Details.Add(FString::Printf(TEXT("%s cannot hear"), *Name));
+            continue;
+        }
+        if (!Character->IsDialogueParticipantReady())
+        {
+            Details.Add(FString::Printf(TEXT("%s is not ready (session=%s)"), *Name,
+                Character->GetSessionId().IsValid() ? TEXT("created") : TEXT("missing")));
+            continue;
+        }
+
+        float Facing = 0.0f;
+        float Proximity = 0.0f;
+        float Distance = 0.0f;
+        const float Score = ScoreParticipant(Character, ViewLocation, ViewForward,
+            Facing, Proximity, Distance);
+        if (Score < 0.0f)
+        {
+            Details.Add(FString::Printf(TEXT("%s is %.0f cm away (hearing radius %.0f cm)"),
+                *Name, Distance, Character->HearingRadiusCentimeters));
+            continue;
+        }
+        Details.Add(FString::Printf(TEXT("%s score %.2f (facing %.2f, proximity %.2f, distance %.0f cm)"),
+            *Name, Score, Facing, Proximity, Distance));
+        if (Score > BestScore)
+        {
+            SecondScore = BestScore;
+            BestScore = Score;
+            BestName = Name;
+        }
+        else if (Score > SecondScore)
+        {
+            SecondScore = Score;
+        }
+    }
+
+    FString Reason;
+    if (BestScore < 0.0f)
+        Reason = TEXT("no ready participant is within hearing range");
+    else if (BestScore < MinimumRecipientScore)
+        Reason = FString::Printf(TEXT("best candidate %s scored %.2f below the %.2f minimum"),
+            *BestName, BestScore, MinimumRecipientScore);
+    else if (SecondScore >= 0.0f && BestScore - SecondScore < AmbiguityMargin)
+        Reason = FString::Printf(TEXT("top candidates are ambiguous (%.2f vs %.2f; required margin %.2f)"),
+            BestScore, SecondScore, AmbiguityMargin);
+    else
+        Reason = TEXT("selection changed before recording could start");
+
+    return FString::Printf(TEXT("%s. %s"), *Reason, *FString::Join(Details, TEXT("; ")));
 }
 
 float ULocalLLMConversationRouterComponent::ScoreParticipant(
@@ -444,11 +553,13 @@ void ULocalLLMConversationRouterComponent::HandleSubsystemEvent(const FLocalLLME
         {
             Character->SetConversationSessionReady(true);
             OnParticipantReady.Broadcast(MakeParticipantInfo(Character));
+            LogReadinessSummaryIfComplete();
         }
         return;
     }
     if (Event.Type == ELocalLLMEventType::TextDelta)
     {
+        if (Event.Text.TrimStartAndEnd().IsEmpty()) return;
         if (ULocalLLMCharacterComponent* Character = FindCharacterBySession(Event.SessionId))
         {
             UE_LOG(LogLocalLLMConversationRouter, Display,

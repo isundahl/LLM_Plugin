@@ -115,15 +115,30 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 bool FLocalLLMParakeetTranscriptionTest::RunTest(const FString&)
 {
     const FString ModelDirectory = FPaths::Combine(FPaths::ProjectDir(),
-        TEXT("Models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"));
-    FString WavePath;
-    if (!FParse::Value(FCommandLine::Get(), TEXT("ParakeetTestWav="), WavePath))
-        WavePath = FPaths::Combine(ModelDirectory, TEXT("test_wavs/0.wav"));
-    WavePath = FPaths::ConvertRelativePathToFull(WavePath);
-    if (!FPaths::DirectoryExists(ModelDirectory) || !FPaths::FileExists(WavePath))
+        TEXT("Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8"));
+    TArray<FString> WavePaths;
+    FString WavePathOverride;
+    if (FParse::Value(FCommandLine::Get(), TEXT("ParakeetTestWav="), WavePathOverride))
     {
-        AddError(TEXT("Parakeet model or its reference WAV is missing"));
+        WavePaths.Add(FPaths::ConvertRelativePathToFull(WavePathOverride));
+    }
+    else
+    {
+        for (const TCHAR* Language : {TEXT("en"), TEXT("de"), TEXT("es"), TEXT("fr")})
+            WavePaths.Add(FPaths::Combine(ModelDirectory, TEXT("test_wavs"), FString(Language) + TEXT(".wav")));
+    }
+    if (!FPaths::DirectoryExists(ModelDirectory))
+    {
+        AddError(TEXT("Parakeet model is missing"));
         return false;
+    }
+    for (const FString& WavePath : WavePaths)
+    {
+        if (!FPaths::FileExists(WavePath))
+        {
+            AddError(TEXT("Parakeet reference WAV is missing: ") + WavePath);
+            return false;
+        }
     }
 
     TUniquePtr<ILocalSpeechToTextBackend> Backend = FLocalSpeechToTextBackendRegistry::Create(TEXT("sherpa-onnx"));
@@ -132,9 +147,12 @@ bool FLocalLLMParakeetTranscriptionTest::RunTest(const FString&)
     FLocalLLMSpeechToTextConfig Config;
     Config.Provider = TEXT("sherpa-onnx");
     // Exercise the same project-relative path used by config/PIE, not merely an absolute test path.
-    Config.ModelPath = TEXT("Models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming");
+    Config.ModelPath = TEXT("Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8");
     Config.Language = TEXT("en");
     Config.Threads = 2;
+    // The distributed sherpa runtime is CPU-only. A stale project checkbox must
+    // fall back to CPU instead of preventing transcription entirely.
+    Config.bUseGpu = true;
     FString Error;
     if (!Backend->Load(Config, Error))
     {
@@ -142,38 +160,43 @@ bool FLocalLLMParakeetTranscriptionTest::RunTest(const FString&)
         return false;
     }
 
-    TArray<uint8> WaveBytes;
-    if (!FFileHelper::LoadFileToArray(WaveBytes, *WavePath))
+    for (const FString& WavePath : WavePaths)
     {
-        AddError(TEXT("Could not read Parakeet reference WAV"));
-        return false;
-    }
-    FWaveModInfo WaveInfo;
-    if (!WaveInfo.ReadWaveInfo(WaveBytes.GetData(), WaveBytes.Num(), &Error) ||
-        !WaveInfo.pFormatTag || *WaveInfo.pFormatTag != FWaveModInfo::WAVE_INFO_FORMAT_PCM ||
-        !WaveInfo.pBitsPerSample || *WaveInfo.pBitsPerSample != 16)
-    {
-        AddError(TEXT("Reference WAV is not readable 16-bit PCM: ") + Error);
-        return false;
-    }
+        TArray<uint8> WaveBytes;
+        if (!FFileHelper::LoadFileToArray(WaveBytes, *WavePath))
+        {
+            AddError(TEXT("Could not read Parakeet reference WAV: ") + WavePath);
+            return false;
+        }
+        FWaveModInfo WaveInfo;
+        if (!WaveInfo.ReadWaveInfo(WaveBytes.GetData(), WaveBytes.Num(), &Error) ||
+            !WaveInfo.pFormatTag || *WaveInfo.pFormatTag != FWaveModInfo::WAVE_INFO_FORMAT_PCM ||
+            !WaveInfo.pBitsPerSample || *WaveInfo.pBitsPerSample != 16)
+        {
+            AddError(TEXT("Reference WAV is not readable 16-bit PCM: ") + WavePath + TEXT(": ") + Error);
+            return false;
+        }
 
-    FLocalLLMAudioInput Audio;
-    Audio.SampleRate = static_cast<int32>(*WaveInfo.pSamplesPerSec);
-    Audio.NumChannels = static_cast<int32>(*WaveInfo.pChannels);
-    const int32 NumSamples = WaveInfo.SampleDataSize / sizeof(int16);
-    Audio.Samples.SetNumUninitialized(NumSamples);
-    const int16* Pcm = reinterpret_cast<const int16*>(WaveInfo.SampleDataStart);
-    for (int32 Index = 0; Index < NumSamples; ++Index)
-        Audio.Samples[Index] = static_cast<float>(Pcm[Index]) / 32768.0f;
+        FLocalLLMAudioInput Audio;
+        Audio.SampleRate = static_cast<int32>(*WaveInfo.pSamplesPerSec);
+        Audio.NumChannels = static_cast<int32>(*WaveInfo.pChannels);
+        const int32 NumSamples = WaveInfo.SampleDataSize / sizeof(int16);
+        Audio.Samples.SetNumUninitialized(NumSamples);
+        const int16* Pcm = reinterpret_cast<const int16*>(WaveInfo.SampleDataStart);
+        for (int32 Index = 0; Index < NumSamples; ++Index)
+            Audio.Samples[Index] = static_cast<float>(Pcm[Index]) / 32768.0f;
 
-    FLocalSpeechToTextResult Result;
-    if (!Backend->Transcribe(Audio, Result, Error, []() { return false; }))
-    {
-        AddError(TEXT("Parakeet transcription failed: ") + Error);
-        return false;
+        FLocalSpeechToTextResult Result;
+        if (!Backend->Transcribe(Audio, Result, Error, []() { return false; }))
+        {
+            AddError(TEXT("Parakeet transcription failed for ") + WavePath + TEXT(": ") + Error);
+            return false;
+        }
+        const FString Label = FPaths::GetBaseFilename(WavePath);
+        TestFalse(*FString::Printf(TEXT("Parakeet produced a non-empty %s transcript"), *Label),
+            Result.Text.TrimStartAndEnd().IsEmpty());
+        AddInfo(FString::Printf(TEXT("Parakeet %s transcript: %s"), *Label, *Result.Text));
     }
-    TestFalse(TEXT("Parakeet produced a non-empty transcript"), Result.Text.TrimStartAndEnd().IsEmpty());
-    AddInfo(TEXT("Parakeet transcript: ") + Result.Text);
     Backend->Unload();
     return !HasAnyErrors();
 }

@@ -7,9 +7,13 @@ offline character dialogue. It embeds llama.cpp for text generation, exposes
 isolated multi-character sessions, and provides provider-neutral speech input
 and output components.
 
-The current beta is `0.2.0-beta`. Begin with the
+The current source release is `0.3.0-beta`. Begin with the
 [User Guide](Docs/UserGuide.md), then use the
 [Release and Packaging Guide](Docs/Packaging.md) before distributing a build.
+See [v0.3 Release Notes](Docs/ReleaseNotes-0.3.md) for first-run reliability,
+logging, Parakeet v3, and MetaHuman integration changes. The
+[v0.2 Release Notes](Docs/ReleaseNotes-0.2.md) cover the high-level Blueprint
+architecture and v0.1 migration.
 Coding agents can use the concise [AI-agent Quick Start](Docs/AIQuickStart.md)
 and [machine-readable integration recipe](Examples/AIIntegration/integration.recipe.json).
 The [Privacy statement](Docs/Privacy.md) describes the offline data boundary.
@@ -62,8 +66,12 @@ pack without modifying the plug-in.
    files if required, and compile the project. A Blueprint-only project still
    needs this one-time compile when installing the source distribution; the
    packaged game does not require developer tools on the player's machine.
-3. Add one **Local LLM Conversation Router** component to a persistent player
-   or conversation-manager actor. It loads the configured model and creates its
+3. Add one **Local LLM Conversation Router** component. For the smallest setup,
+   put it on the Player Controller or player Pawn that already owns input. A
+   persistent conversation-manager actor also works, but placing it in the
+   level does not make keyboard/input events fire: set **Auto Receive Input =
+   Player 0**, call **Enable Input**, or forward the action from the
+   player/controller. The router loads the configured model and creates its
    microphone service automatically.
 4. Add one **Local LLM Character** component to each NPC actor and assign that
    component's **Character Sheet**. Registration, isolated session creation,
@@ -73,7 +81,8 @@ pack without modifying the plug-in.
 5. Bind the push-to-talk button's `Pressed` event to **Begin Routed Push To
    Talk** and `Released` to **End Routed Push To Talk**. Facing, retained
    conversational focus, proximity, readiness, and hearing range select and
-   freeze at most one recipient.
+   freeze at most one recipient automatically; the player does not select a
+   session or character ID.
 
 No `Create Character Session`, `Make Local LLM Text To Speech Request`,
 `OnTextDelta`, or `Queue Speech` nodes are required for the default spoken-NPC
@@ -119,14 +128,14 @@ default pack. MTP awaits an implemented speculative runtime. Vision remains an
 available development feature for projects that supply and validate their own
 matching projector.
 
-### Public v0.2.0-beta archives
+### Public v0.3.0-beta archives
 
-- [Fab Starter Core (self-contained)](https://downloads.volleyballersvr.com/LocalMultimodalLLM-0.2.0-beta-UE5.8-Fab-Starter-Core-Win64.zip)
-- [CUDA 12 Accelerator (optional NVIDIA add-on)](https://downloads.volleyballersvr.com/supplementary/v0.2.0-beta/LocalMultimodalLLM-0.2.0-beta-CUDA12-Accelerator-Win64.zip)
-- [Plug-in Core (without model weights)](https://downloads.volleyballersvr.com/supplementary/v0.2.0-beta/LocalMultimodalLLM-0.2.0-beta-UE5.8-Plugin-Core-Win64.zip)
-- [Starter Model Pack (models only)](https://downloads.volleyballersvr.com/supplementary/v0.2.0-beta/LocalMultimodalLLM-0.2.0-beta-Starter-Model-Pack.zip)
-- [MetaHuman Audio Live Link bridge (optional source companion)](https://downloads.volleyballersvr.com/supplementary/v0.2.0-beta/LocalMultimodalLLM-0.2.0-beta-UE5.8-MetaHuman-LiveLink-Bridge-Win64.zip)
-- [Supplementary SHA-256 checksums](https://downloads.volleyballersvr.com/supplementary/v0.2.0-beta/SUPPLEMENTARY_SHA256SUMS.txt)
+- [Fab Starter Core (self-contained)](https://downloads.volleyballersvr.com/LocalMultimodalLLM-0.3.0-beta-UE5.8-Fab-Starter-Core-Win64.zip)
+- [CUDA 12 Accelerator (optional NVIDIA add-on)](https://downloads.volleyballersvr.com/supplementary/v0.3.0-beta/LocalMultimodalLLM-0.3.0-beta-CUDA12-Accelerator-Win64.zip)
+- [Plug-in Core (without model weights)](https://downloads.volleyballersvr.com/supplementary/v0.3.0-beta/LocalMultimodalLLM-0.3.0-beta-UE5.8-Plugin-Core-Win64.zip)
+- [Starter Model Pack (models only)](https://downloads.volleyballersvr.com/supplementary/v0.3.0-beta/LocalMultimodalLLM-0.3.0-beta-Starter-Model-Pack.zip)
+- [MetaHuman Audio Live Link bridge (optional source companion)](https://downloads.volleyballersvr.com/supplementary/v0.3.0-beta/LocalMultimodalLLM-0.3.0-beta-UE5.8-MetaHuman-LiveLink-Bridge-Win64.zip)
+- [Supplementary SHA-256 checksums](https://downloads.volleyballersvr.com/supplementary/v0.3.0-beta/SUPPLEMENTARY_SHA256SUMS.txt)
 
 The modular Plug-in Core and Starter Model Pack are alternatives to downloading
 Starter Core, not additional requirements. The CUDA archive is the optional
@@ -187,7 +196,7 @@ respondent. Always-on/VAD capture remains optional.
 - `chatterbox-turbo` is an Editor/Development CUDA sidecar with reference-voice
   cloning. Its Python runtime is not part of the Shipping plug-in payload.
 - Vision is a usable development feature through `Submit Image For Session`
-  and llama.cpp/libmtmd. The v1 Starter manifest disables it and Starter
+  and llama.cpp/libmtmd. The v0.3 Starter manifest disables it and Starter
   archives do not stage an `mmproj`; developers must supply an exactly matching
   projector and prepare RGB image data themselves. See
   [Development Vision](Docs/VisionDevelopment.md).
@@ -209,9 +218,11 @@ Third-party components and model assets retain their separate terms.
 ## Documentation
 
 - [User Guide](Docs/UserGuide.md) - complete setup and Blueprint workflow
+- [v0.3 Release Notes](Docs/ReleaseNotes-0.3.md) - reliability, speech, and MetaHuman changes
+- [v0.2 Release Notes](Docs/ReleaseNotes-0.2.md) - changes and v0.1 migration notes
 - [Starter Models](Docs/StarterModels.md) - default weights, release layout, and licenses
 - [Packaging](Docs/Packaging.md) - runtime profiles, exclusions, and release checks
-- [Version 1 Release Checklist](Docs/ReleaseChecklist.md) - final technical, bundle, and legal gates
+- [Release Checklist](Docs/ReleaseChecklist.md) - final technical, bundle, and legal gates
 - [License and Attribution](Docs/Attribution.md) - redistribution requirements and requested project credit
 - [Development Vision](Docs/VisionDevelopment.md) - optional image input and projector setup
 - Model configurations - place `*.localllm.json` manifests in the project's

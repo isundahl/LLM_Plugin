@@ -42,10 +42,10 @@ if (-not (Test-Path -LiteralPath $plugin -PathType Container)) {
 foreach ($path in @(
     "Models/Gemma4E2B/gemma-4-e2b-it-qat.localllm.json",
     "Models/Gemma4E2B/gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf",
-    "Models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming/encoder.int8.onnx",
-    "Models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming/decoder.int8.onnx",
-    "Models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming/joiner.int8.onnx",
-    "Models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming/tokens.txt",
+    "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/encoder.int8.onnx",
+    "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/decoder.int8.onnx",
+    "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/joiner.int8.onnx",
+    "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/tokens.txt",
     "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/lm_flow.int8.onnx",
     "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/lm_main.int8.onnx",
     "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/encoder.onnx",
@@ -57,7 +57,7 @@ foreach ($path in @(
     "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/README.md",
     "ModelLicenses/Gemma4/LICENSE",
     "ModelLicenses/Gemma4/NOTICE.md",
-    "ModelLicenses/Parakeet/LICENSE.pdf",
+    "ModelLicenses/Parakeet/LICENSE",
     "ModelLicenses/Parakeet/NOTICE.md",
     "ModelLicenses/PocketTTS/LICENSE",
     "ModelLicenses/PocketTTS/NOTICE.md",
@@ -79,7 +79,7 @@ foreach ($deferred in @(
 
 foreach ($path in @(
     "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/test_wavs",
-    "Models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming/test_wavs",
+    "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/test_wavs",
     "Models/SpeakerVerification/test_wavs",
     "Saved",
     "Intermediate"
@@ -89,7 +89,7 @@ foreach ($path in @(
 
 $expectedModelRoots = @(
     (Join-Path $root "Models/Gemma4E2B"),
-    (Join-Path $root "Models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"),
+    (Join-Path $root "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8"),
     (Join-Path $root "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26")
 )
 $modelFiles = Get-ChildItem -LiteralPath (Join-Path $root "Models") -File -Recurse -Force -ErrorAction SilentlyContinue

@@ -1,6 +1,7 @@
 // Copyright 2026 Ian Sundahl, Volley Studios. SPDX-License-Identifier: Apache-2.0
 #include "Speech/SherpaOnnxSpeechToTextBackend.h"
 #include "ILocalTextToSpeechBackend.h"
+#include "LocalMultimodalLLMModule.h"
 
 #if LOCAL_MULTIMODAL_LLM_WITH_SHERPA
 
@@ -299,8 +300,8 @@ public:
         }
         if (InConfig.bUseGpu)
         {
-            OutError = TEXT("The packaged Pocket TTS runtime is CPU-only; disable bUseGpu");
-            return false;
+            UE_LOG(LogLocalMultimodalLLM, Warning,
+                TEXT("The packaged Pocket TTS provider is CPU-only; ignoring Use GPU and continuing on CPU"));
         }
 
         FString Directory = InConfig.ModelPath;

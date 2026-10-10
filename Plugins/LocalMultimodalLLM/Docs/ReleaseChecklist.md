@@ -5,6 +5,23 @@ Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
 Do not rename the descriptor to `1.0.0` or clear its beta flag until every
 release gate below is complete.
 
+## v0.3 beta result (2026-10-10)
+
+- All 22 `LocalMultimodalLLM` automation tests passed, including the native
+  Gemma benchmark, Parakeet v3 multilingual recognition, Pocket TTS, router,
+  Blueprint-surface, and speech-routing coverage.
+- Unreal Engine 5.8 clean core builds passed Editor Development, Game
+  Development, and Game Shipping. The optional MetaHuman companion passed
+  Editor Development and Game Shipping compilation in the host project.
+- The filtered Full Starter bundle and Fab Starter Core passed their release
+  validators. The final Fab ZIP was extracted and its archive checksum and
+  extracted payload were independently revalidated.
+- The extracted Fab candidate compiled, cooked, staged, and archived in a
+  clean minimal C++ host; its packaged Shipping executable launched and
+  remained responsive.
+- After upload, verify the final direct-download URL while signed out before
+  submitting the Fab update.
+
 ## v0.2 beta result (2026-09-04)
 
 - The automatic two-character Router/Character Quick Start was exercised in

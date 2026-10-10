@@ -26,6 +26,13 @@
     "persistentManager": ["Local LLM Conversation Router"],
     "eachNpc": ["Local LLM Character"]
   },
+  "routerHost": {
+    "preferred": "playerControllerOrPlayerPawn",
+    "supported": ["player", "playerController", "standalonePersistentManager"],
+    "standaloneManagerNeedsInputEnabledWhenItOwnsTheInputEvent": true,
+    "defaultAttentionView": "firstPlayerControllerCamera",
+    "setAttentionSourceActorFor": ["vr", "thirdPerson", "splitScreen", "customCamera"]
+  },
   "flow": [
     "Assign one Local LLM Character Sheet to each NPC component",
     "Begin Routed Push To Talk on button press",
@@ -40,6 +47,16 @@
     "state": "OnSubsystemStateChanged",
     "lifecycle": "OnStatusChanged",
     "advancedSpeechInput": "OnUserSpeechCaptured"
+  },
+  "diagnostics": {
+    "expectedStartup": [
+      "Inference backend",
+      "Created dialogue participant <name> -> session <id>",
+      "Conversation system ready"
+    ],
+    "noInputOrMicrophoneLogMeans": "input event is not reaching the router; verify its owner and Player 0 input",
+    "noUnambiguousRecipientMeans": "router active but automatic recipient selection declined",
+    "explicitSelectionTest": "Begin Routed Push To Talk For Character"
   },
   "safety": {
     "gameStateAuthoritative": true,

@@ -27,6 +27,8 @@ bool FLocalLLMPocketTtsNativeSmokeTest::RunTest(const FString&)
     Config.VoiceId = TEXT("pocket-caro-davy");
     Config.Language = TEXT("en");
     Config.Threads = 2;
+    // Match STT behavior: the packaged CPU provider tolerates a stale GPU flag.
+    Config.bUseGpu = true;
     Config.ChunkMilliseconds = 100;
     Config.QualitySteps = 2;
     Config.Seed = 42;

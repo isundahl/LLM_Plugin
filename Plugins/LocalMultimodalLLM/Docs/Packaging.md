@@ -172,8 +172,8 @@ Starter artifact with:
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File `
   .\Plugins\LocalMultimodalLLM\Scripts\AssembleFabStarterCore.ps1 `
-  -OutputDirectory .\Saved\Releases\Fab-0.2.0-beta `
-  -ProjectRoot . -VersionLabel 0.2.0-beta-UE5.8
+  -OutputDirectory .\Saved\Releases\Fab-0.3.0-beta `
+  -ProjectRoot . -VersionLabel 0.3.0-beta-UE5.8
 ```
 
 The assembler creates one canonical ZIP whose only top-level directory is

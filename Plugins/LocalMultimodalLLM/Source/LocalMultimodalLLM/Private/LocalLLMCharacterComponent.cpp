@@ -6,8 +6,9 @@
 #include "LocalLLMConversationRouterComponent.h"
 #include "LocalLLMSettings.h"
 #include "LocalLLMTextToSpeechComponent.h"
+#include "LocalMultimodalLLMModule.h"
 
-DEFINE_LOG_CATEGORY_STATIC(LogLocalLLMCharacter, Log, All);
+DEFINE_LOG_CATEGORY(LogLocalLLMCharacter);
 
 ULocalLLMCharacterComponent::ULocalLLMCharacterComponent()
 {

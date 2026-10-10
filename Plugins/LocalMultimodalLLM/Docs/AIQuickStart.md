@@ -1,7 +1,7 @@
 # AI-agent quick start
 
 This page is the shortest reliable route for a coding agent adding offline
-spoken NPCs to an Unreal Engine 5.8.1 Win64 project. The adjacent
+spoken NPCs to an Unreal Engine 5.8 Win64 project. The adjacent
 `Examples/AIIntegration/integration.recipe.json` contains the same contract in
 machine-readable form.
 
@@ -25,10 +25,11 @@ model, provider, or performance setting.
 
 ## Minimal Blueprint graph
 
-1. Add one **Local LLM Conversation Router** component to a persistent player,
-   controller-owned actor, or conversation manager. Its defaults load the
-   Project Settings model, discover characters, create sessions, use Parakeet
-   STT, and queue generated speech automatically.
+1. Add one **Local LLM Conversation Router** component. Prefer the Player
+   Controller or player Pawn for the smallest graph because it already owns
+   input. A persistent conversation manager is also supported. Its defaults
+   load the Project Settings model, discover characters, create sessions, use
+   Parakeet STT, and queue generated speech automatically.
 2. Add one **Local LLM Character** component to each persistent or spawned NPC
    actor and assign a `Local LLM Character Sheet`. Set the sheet's
    `VoiceProfileId` to `pocket-caro-davy`, `pocket-bill-boerst`,
@@ -37,11 +38,22 @@ model, provider, or performance setting.
 3. Bind push-to-talk **Pressed** to `Begin Routed Push To Talk` and **Released**
    to `End Routed Push To Talk` on the router.
 
-That is the complete default graph. The router selects and freezes the best
-ready recipient from view direction, conversational focus, proximity, and
-hearing range. The character component automatically creates its isolated
-session and queues validated LLM sentences through character-attached TTS. The
-compatible character speech components share one Pocket model runtime.
+The router may live on the player/controller or on a standalone persistent
+dialogue-manager actor. Merely placing the standalone actor in a level does
+not grant it input. An input event inside that actor needs **Auto Receive Input
+= Player 0** (or an explicit **Enable Input** call), or the player/controller
+input graph must call the router functions. Automatic targeting uses Player
+0's camera viewpoint by default. For VR, third-person, split-screen, or
+custom-camera projects, assign the router's **Attention Source Actor**
+explicitly to the intended camera/head actor.
+
+That is the complete default graph. `Begin Routed Push To Talk` selects and
+freezes the best ready recipient from view direction, conversational focus,
+proximity, and hearing range automatically; it does not ask the player to
+choose a character or session. The character component automatically creates
+its isolated session and queues validated LLM sentences through
+character-attached TTS. The compatible character speech components share one
+Pocket model runtime.
 
 `On Character Text` is optional for subtitles. `On Participant Heard Dialogue`
 is optional for attention animation or debugging. Neither event needs to be
@@ -82,6 +94,22 @@ invoking Unreal behavior, then return the outcome with `Submit Tool Result`.
 - A permitted tool succeeds and an unknown tool is rejected.
 - A packaged Win64 build runs without Python, developer tools, or network
   access.
+
+In **Window > Developer Tools > Output Log**, a healthy startup includes an
+`Inference backend ...` line, one `Created dialogue participant ... -> session
+...` line per NPC, and a `Conversation system ready ...` summary. If pressing
+the key produces no microphone or routing log at all, the input event is not
+reaching the router; recheck its owner and Player 0 input. `No unambiguous
+ready dialogue recipient is in view and hearing range` means the router is
+running but declined recipient
+selection; it does not by itself mean model loading failed. Check character
+readiness, character sheets, range, camera direction, and ambiguity. Beginning
+with v0.3, the warning lists the rejected candidates and reasons. Use
+`Begin Routed Push To Talk For Character` as a deterministic diagnostic.
+
+Names such as Taro, Ada, and Dean in walkthroughs are demo characters, not
+assets supplied by the core or companion plug-in. Integrators provide their
+own NPC/MetaHuman actors and character sheets.
 
 For configuration details and delegate semantics, continue with the
 [User Guide](UserGuide.md).

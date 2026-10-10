@@ -6,6 +6,14 @@
 #include "LocalLLMTypes.h"
 #include "LocalLLMSettings.generated.h"
 
+UENUM(BlueprintType)
+enum class ELocalLLMLogDetail : uint8
+{
+    Quiet UMETA(DisplayName = "Quiet (Warnings and Errors)"),
+    Normal UMETA(DisplayName = "Normal"),
+    Debug UMETA(DisplayName = "Full Debug")
+};
+
 UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "Local Multimodal LLM"))
 class LOCALMULTIMODALLLM_API ULocalLLMSettings final : public UDeveloperSettings
 {
@@ -47,6 +55,10 @@ public:
     UPROPERTY(Config, EditAnywhere, Category = "Audio")
     FLocalLLMTextToSpeechConfig TextToSpeech;
 
+    /** Controls all Local Multimodal LLM log categories. Unreal -LogCmds can still override this at runtime. */
+    UPROPERTY(Config, EditAnywhere, Category = "Diagnostics")
+    ELocalLLMLogDetail LogDetail = ELocalLLMLogDetail::Normal;
+
     UFUNCTION()
     TArray<FString> GetAvailableModelIds() const;
 
@@ -55,6 +67,10 @@ public:
 
     UFUNCTION()
     TArray<FString> GetAvailableTextToSpeechProviders() const;
+
+#if WITH_EDITOR
+    virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override;
+#endif
 
     virtual FName GetCategoryName() const override { return TEXT("Plugins"); }
 };
