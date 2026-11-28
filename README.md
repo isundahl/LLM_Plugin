@@ -22,6 +22,9 @@ summarize the latest first-run reliability, speech, logging, and MetaHuman
 integration changes. The
 [v0.2 release notes](Plugins/LocalMultimodalLLM/Docs/ReleaseNotes-0.2.md)
 cover the router/character workflow and v0.1 compatibility.
+See [tested LLM compatibility](Plugins/LocalMultimodalLLM/Docs/ModelCompatibility.md)
+for the supported Starter checkpoint, experimental GGUFs, and models that
+require a separate inference runtime.
 
 ## v0.3.0-beta downloads
 
