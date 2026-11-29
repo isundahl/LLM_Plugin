@@ -9,6 +9,9 @@
 class ULocalLLMCharacterSheet;
 class ULocalLLMConversationRouterComponent;
 class ULocalLLMTextToSpeechComponent;
+class UAudioComponent;
+class UAnimInstance;
+class USoundWave;
 
 /**
  * Attach to an NPC actor and assign one character sheet. The component registers
@@ -41,6 +44,26 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Character")
     bool bCanHear = true;
+
+    /** Game-owned urgency of the current thought (0 yields easily, 1 resists longer). Neutral by default.
+     * Runtime-only: no extra character-sheet setup or inference is required. */
+    UPROPERTY(Transient, BlueprintReadWrite, Category = "Local LLM|Character|Interruption",
+        meta = (ClampMin = "0.0", ClampMax = "1.0"))
+    float ThoughtCompletionMotivation = 0.5f;
+
+    /** Public coordination cues only. Private sheet knowledge is never copied to the coordinator. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Local LLM|Scene") FString ScenePublicDescription;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Local LLM|Scene") TArray<FLocalLLMSceneReactionDefinition> SceneReactions;
+    /** Optional body mesh for montage actions. Unset resolves Character mesh or MetaHuman Body. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Local LLM|Scene", meta=(UseComponentPicker)) FComponentReference SceneReactionMesh;
+    UFUNCTION(BlueprintCallable, Category="Local LLM|Scene")
+    void SetScenePresentationState(FName State, bool bOccupied = false);
+    UFUNCTION(BlueprintPure, Category="Local LLM|Scene") FName GetScenePresentationState() const { return ScenePresentationState; }
+    UPROPERTY(BlueprintAssignable, Category="Local LLM|Scene") FLocalLLMSceneReactionDelegate OnSceneReactionRequested;
+    FLocalLLMSceneParticipant BuildSceneParticipant() const;
+    bool ExecuteSceneReaction(FName Id, const FGuid& PlanRequestId);
+    void CancelSceneReaction();
+    bool IsScenePresentationOccupied() const { return bScenePresentationOccupied; }
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Character|Advanced",
         meta = (AdvancedDisplay, ClampMin = "100.0"))
@@ -84,6 +107,30 @@ public:
     FString ResolveDisplayName() const;
 
 private:
+    friend struct FLocalLLMLiveLookaheadCommand;
+    friend class FLocalLLMPlayerFloorTest;
+    friend class FLocalLLMSceneRouterTest;
+    friend class FLocalLLMGroupMembershipTest;
+    const FLocalLLMSceneReactionDefinition* FindSceneReaction(FName Id) const;
+    void CompleteSceneReaction(bool bCompleted);
+    UFUNCTION() void HandleSceneAudioFinished();
+    UFUNCTION() void HandleSceneAudioPercent(const USoundWave* Wave,float Percent);
+    UPROPERTY(Transient) TObjectPtr<UAudioComponent> SceneReactionAudio;
+    TWeakObjectPtr<UAnimInstance> SceneReactionAnimInstance;
+    UPROPERTY(Transient) TObjectPtr<UAnimMontage> ActiveSceneMontage;
+    FTimerHandle SceneReactionTimer;
+    FGuid SceneReactionRequestId;
+    FName ActiveSceneReactionId, PreviousSceneState;
+    FName ScenePresentationState = TEXT("idle");
+    bool bScenePresentationOccupied = false;
+    TMap<FName,double> SceneReactionCooldowns;
+    FString ActiveSceneAudibleDescription;
+    float SceneAudioPercent = 0.0f;
+    double SceneReactionAudioStartedAt = 0.0;
+    double SceneReactionAudioDuration = 0.0;
+    friend class FLocalLLMSoftInterruptionRouterTest;
+    friend class FLocalLLMGroupRouterTest;
+    friend class FLocalLLMAmbientEncounterTest;
     void FindAndRegisterWithRouter();
     ULocalLLMTextToSpeechComponent* EnsureSpeechComponent();
 

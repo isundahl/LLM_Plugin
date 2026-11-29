@@ -8,6 +8,7 @@
 #include "LocalLLMMicrophoneComponent.generated.h"
 
 class ULocalLLMSubsystem;
+DECLARE_DELEGATE_RetVal_ThreeParams(bool, FLocalLLMCaptureFilter, const TArray<float>&, int32, int32);
 
 /** Captures a microphone, segments speech locally, and routes utterances into a Local LLM character session. */
 UCLASS(ClassGroup = (LocalLLM), meta = (BlueprintSpawnableComponent))
@@ -35,6 +36,10 @@ public:
 
     /** Detailed microphone routing for C++ integrations. Intentionally hidden from Blueprint. */
     FLocalLLMEventDelegate OnInternalMicrophoneEvent;
+
+    /** Game-thread PCM gate for the router's soft interruption/echo guard. False substitutes silence. */
+    FLocalLLMCaptureFilter CaptureFilter;
+    void EnableSupportedEchoCancellation();
 
     /** Invalid SessionId selects the subsystem's default session. */
     UFUNCTION(BlueprintCallable, Category = "Local LLM|Microphone")
@@ -85,6 +90,7 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Local LLM|Microphone") TArray<FLocalLLMMicrophoneDevice> GetAvailableDevices();
 
 private:
+    friend struct FLocalLLMPipelineLatencyCommand;
     UFUNCTION() void HandleSubsystemEvent(const FLocalLLMEvent& Event);
     void ProcessCapturedAudio();
     void FinishNoiseCalibration();

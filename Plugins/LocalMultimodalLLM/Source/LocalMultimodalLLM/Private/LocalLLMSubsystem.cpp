@@ -5,6 +5,7 @@
 #include "LocalLLMCharacterSheet.h"
 #include "LocalLLMSettings.h"
 #include "LocalLLMSpeechVocabulary.h"
+#include "Speech/LocalLLMAutomaticVocabulary.h"
 #include "Models/LocalLLMModelRegistry.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -84,13 +85,16 @@ void ULocalLLMSubsystem::Deinitialize()
     Worker.Reset();
     Sessions.Reset();
     SessionProfiles.Reset();
+    AutomaticVocabulary.Reset();
     RelationshipStates.Reset();
+    DialoguePresentations.Reset();
     bModelLoaded = false;
     Super::Deinitialize();
 }
 
 FGuid ULocalLLMSubsystem::LoadModel(const FString& ModelPath)
 {
+    ++DialogueContextRevision;
     const FGuid RequestId = FGuid::NewGuid();
     FLocalLLMCommand Command;
     Command.Type = ELocalLLMCommandType::LoadModel;
@@ -122,6 +126,7 @@ FGuid ULocalLLMSubsystem::LoadModel(const FString& ModelPath)
 
 FGuid ULocalLLMSubsystem::LoadModelById(const FString& ModelId)
 {
+    ++DialogueContextRevision;
     const FGuid RequestId = FGuid::NewGuid();
     FLocalLLMModelInfo Info;
     if (!FLocalLLMModelRegistry::FindById(ModelId, Info) || !Info.bCompatible)
@@ -159,6 +164,7 @@ FGuid ULocalLLMSubsystem::LoadDefaultModel()
 
 FGuid ULocalLLMSubsystem::UnloadModel()
 {
+    ++DialogueContextRevision;
     const FGuid RequestId = FGuid::NewGuid();
     EnqueueCommand(static_cast<uint8>(ELocalLLMCommandType::UnloadModel), RequestId);
     return RequestId;
@@ -193,6 +199,7 @@ FGuid ULocalLLMSubsystem::CreateCharacterSessionFromProfile(const FLocalLLMChara
     NormalizeRelationshipSettings(Command.Character.RelationshipEvaluation);
     RelationshipStates.Add(SessionId, Command.Character.RelationshipEvaluation);
     SessionProfiles.Add(SessionId, Command.Character);
+    InvalidateAutomaticVocabulary();
     Worker->Enqueue(MoveTemp(Command));
     return SessionId;
 }
@@ -201,6 +208,7 @@ bool ULocalLLMSubsystem::UpdateCharacterSession(const FGuid& SessionId, const FL
 {
     const FGuid RequestId = FGuid::NewGuid();
     if (!ValidateSession(SessionId, RequestId)) return false;
+    ++DialogueContextRevision;
     FLocalLLMSessionInfo& Info = Sessions.FindChecked(SessionId);
     Info.CharacterId = Character.CharacterId.IsNone() ? Info.CharacterId : Character.CharacterId;
     Info.DisplayName = Character.DisplayName;
@@ -213,6 +221,7 @@ bool ULocalLLMSubsystem::UpdateCharacterSession(const FGuid& SessionId, const FL
     NormalizeRelationshipSettings(Command.Character.RelationshipEvaluation);
     RelationshipStates.Add(SessionId, Command.Character.RelationshipEvaluation);
     SessionProfiles.Add(SessionId, Command.Character);
+    InvalidateAutomaticVocabulary();
     Worker->Enqueue(MoveTemp(Command));
     return true;
 }
@@ -222,6 +231,7 @@ bool ULocalLLMSubsystem::DestroyCharacterSession(const FGuid& SessionId)
     if (SessionId == DefaultSessionId) return false;
     const FGuid RequestId = FGuid::NewGuid();
     if (!ValidateSession(SessionId, RequestId)) return false;
+    ++DialogueContextRevision;
     FLocalLLMCommand Command;
     Command.Type = ELocalLLMCommandType::DestroySession;
     Command.RequestId = RequestId;
@@ -229,7 +239,9 @@ bool ULocalLLMSubsystem::DestroyCharacterSession(const FGuid& SessionId)
     Worker->Enqueue(MoveTemp(Command));
     Sessions.Remove(SessionId);
     SessionProfiles.Remove(SessionId);
+    InvalidateAutomaticVocabulary();
     RelationshipStates.Remove(SessionId);
+    DialoguePresentations.Remove(SessionId);
     return true;
 }
 
@@ -239,6 +251,151 @@ FGuid ULocalLLMSubsystem::SubmitTextForSession(const FGuid& SessionId, const FSt
     if (!ValidateSession(SessionId, RequestId)) return RequestId;
     EnqueueCommand(static_cast<uint8>(ELocalLLMCommandType::SubmitText), RequestId, SessionId, Prompt);
     return RequestId;
+}
+
+FGuid ULocalLLMSubsystem::PrepareDialogueForSession(const FGuid& SessionId,const FString& PlayerText)
+{
+    const FGuid RequestId=FGuid::NewGuid();
+    if(!ValidateSession(SessionId,RequestId)) return RequestId;
+    EnqueueCommand(static_cast<uint8>(ELocalLLMCommandType::PrepareDialogue),RequestId,SessionId,PlayerText);
+    return RequestId;
+}
+
+FGuid ULocalLLMSubsystem::PrepareAddressedPlayerDialogueForSession(const FGuid& SessionId,const FString& PlayerText)
+{
+    const FGuid RequestId = FGuid::NewGuid();
+    if (!ValidateSession(SessionId, RequestId)) return RequestId;
+    FLocalLLMCommand Command; Command.Type=ELocalLLMCommandType::PrepareDialogue;
+    Command.RequestId=RequestId;Command.SessionId=SessionId;Command.Text=PlayerText;
+    Command.ReplyAddressee=TEXT("Player");
+    Command.GroupInputSpeaker=TEXT("Player");Worker->Enqueue(MoveTemp(Command));
+    return RequestId;
+}
+
+FGuid ULocalLLMSubsystem::PrepareSceneDialogueForSession(const FGuid& SessionId, const FString& Direction,
+    FName ReplyAddressee, bool bNpcPairOpening,FName GroupInputSpeaker)
+{
+    const FGuid RequestId = FGuid::NewGuid();
+    if (!ValidateSession(SessionId, RequestId)) return RequestId;
+    FLocalLLMCommand Command;
+    Command.Type = ELocalLLMCommandType::PrepareDialogue;
+    Command.RequestId = RequestId;
+    Command.SessionId = SessionId;
+    Command.Text = Direction;
+    Command.bSceneDirection = true;
+    Command.bNpcPairOpening=bNpcPairOpening;
+    Command.ReplyAddressee=ReplyAddressee;
+    Command.GroupInputSpeaker=GroupInputSpeaker;
+    Worker->Enqueue(MoveTemp(Command));
+    return RequestId;
+}
+
+FGuid ULocalLLMSubsystem::CoordinateScene(const FLocalLLMSceneRequest& Scene)
+{
+    const FGuid RequestId=FGuid::NewGuid();
+    for(const auto& P:Scene.Participants) if(!ValidateSession(P.SessionId,RequestId)) return RequestId;
+    FLocalLLMCommand Command; Command.Type=ELocalLLMCommandType::CoordinateScene;
+    Command.RequestId=RequestId; Command.Scene=Scene; Command.bBackground=Scene.ExpectedParent.IsSet(); Worker->Enqueue(MoveTemp(Command));
+    return RequestId;
+}
+
+FGuid ULocalLLMSubsystem::DecideAmbientEncounter(const FString& Context,bool bCanTalk)
+{
+    if(!Worker || !bModelLoaded || Context.IsEmpty() || Context.Len()>3072 || !GetRegisteredTools().IsEmpty())return {};
+    FLocalLLMCommand Command;Command.Type=ELocalLLMCommandType::DecideAmbientEncounter;
+    Command.RequestId=FGuid::NewGuid();Command.Text=Context;Command.bCanTalkInAmbientEncounter=bCanTalk;Command.bBackground=true;
+    const auto Request=Command.RequestId;Worker->Enqueue(MoveTemp(Command));return Request;
+}
+
+FGuid ULocalLLMSubsystem::PrepareLookahead(const FGuid& SessionId,const FString& Direction,const FLocalLLMExpectedDialogueParent& Parent,FName ReplyAddressee)
+{
+    const auto R=FGuid::NewGuid();if(!ValidateSession(SessionId,R)) return R;
+    FLocalLLMCommand C;C.Type=ELocalLLMCommandType::PrepareLookahead;C.SessionId=SessionId;C.RequestId=R;
+    C.Text=Direction;C.ExpectedParent=Parent;C.ReplyAddressee=ReplyAddressee;C.bBackground=true;Worker->Enqueue(MoveTemp(C));return R;
+}
+FGuid ULocalLLMSubsystem::RehearseScene(const FLocalLLMSceneRequest& Scene,const FGuid& BufferId,const int32 MaximumTurns)
+{
+    const auto R=FGuid::NewGuid();
+    for(const auto& P:Scene.Participants) if(!ValidateSession(P.SessionId,R)) return R;
+    FLocalLLMCommand C;C.Type=ELocalLLMCommandType::RehearseScene;C.RequestId=R;C.Scene=Scene;
+    C.SceneBufferId=BufferId;C.SceneBufferTurns=MaximumTurns;C.bBackground=true;Worker->Enqueue(MoveTemp(C));return R;
+}
+FGuid ULocalLLMSubsystem::AdoptRehearsedTurn(const FGuid& BufferId,const int32 Index,
+    const FLocalLLMExpectedDialogueParent& Parent,const FGuid& SessionId)
+{
+    const auto R=FGuid::NewGuid();if(!ValidateSession(SessionId,R))return R;
+    FLocalLLMCommand C;C.Type=ELocalLLMCommandType::AdoptRehearsedTurn;C.RequestId=R;C.SessionId=SessionId;
+    C.ExpectedParent=Parent;C.SceneBufferId=BufferId;C.SceneBufferIndex=Index;C.bBackground=true;Worker->Enqueue(MoveTemp(C));return R;
+}
+FGuid ULocalLLMSubsystem::ConfirmDialogueParent(const FLocalLLMExpectedDialogueParent& Parent,const FGuid& ChildSession,
+    const FGuid& ChildGeneration,const TArray<FGuid>& Listeners)
+{
+    const auto R=FGuid::NewGuid();if(!ValidateSession(ChildSession,R)) return R;
+    FLocalLLMCommand C;C.Type=ELocalLLMCommandType::ConfirmDialogueParent;C.SessionId=ChildSession;C.GenerationRequestId=ChildGeneration;
+    C.ExpectedParent=Parent;C.ListenerSessions=Listeners;C.RequestId=R;Worker->Enqueue(MoveTemp(C));return R;
+}
+
+FGuid ULocalLLMSubsystem::RecordDialogueObservation(const FGuid& SessionId, const FName SpeakerId,
+    const FString& PresentedText)
+{
+    const FGuid RequestId = FGuid::NewGuid();
+    if (!ValidateSession(SessionId, RequestId)) return RequestId;
+    FLocalLLMCommand Command;
+    Command.Type = ELocalLLMCommandType::RecordDialogueObservation;
+    Command.RequestId = RequestId;
+    Command.SessionId = SessionId;
+    Command.ObservationSpeakerId = SpeakerId;
+    Command.Text = PresentedText;
+    Worker->Enqueue(MoveTemp(Command));
+    return RequestId;
+}
+
+FGuid ULocalLLMSubsystem::RecordSharedDialogue(const FGuid& EntryId, const FName SpeakerId,
+    const FString& PresentedText, const TArray<FGuid>& ListenerSessions, bool bPlayerSpeech)
+{
+    const FGuid RequestId = FGuid::NewGuid();
+    if (ListenerSessions.IsEmpty()) return RequestId;
+    for (const FGuid& SessionId : ListenerSessions)
+        if (!ValidateSession(SessionId, RequestId)) return RequestId;
+    FLocalLLMCommand Command;
+    Command.Type = ELocalLLMCommandType::RecordSharedDialogue;
+    Command.RequestId = RequestId;
+    Command.TranscriptEntryId = EntryId;
+    Command.bPlayerSpeech=bPlayerSpeech;
+    Command.ObservationSpeakerId = SpeakerId;
+    Command.Text = PresentedText;
+    Command.ListenerSessions = ListenerSessions;
+    Worker->Enqueue(MoveTemp(Command));
+    return RequestId;
+}
+
+FGuid ULocalLLMSubsystem::ReportDialoguePresentation(const FGuid& SessionId,
+    const FGuid& GenerationRequestId, const int32 PresentedCharacters,
+    const ELocalLLMDialoguePresentationStatus Status)
+{
+    const FGuid RequestId = FGuid::NewGuid();
+    if (!ValidateSession(SessionId, RequestId)) return RequestId;
+    FLocalLLMCommand Command;
+    Command.Type = ELocalLLMCommandType::ReportDialoguePresentation;
+    Command.RequestId = RequestId;
+    Command.SessionId = SessionId;
+    Command.GenerationRequestId = GenerationRequestId;
+    Command.PresentedCharacters = PresentedCharacters;
+    Command.PresentationStatus = Status;
+    Worker->Enqueue(MoveTemp(Command));
+    return RequestId;
+}
+
+bool ULocalLLMSubsystem::GetDialoguePresentationState(const FGuid& SessionId,
+    FLocalLLMDialoguePresentationState& OutState) const
+{
+    if (const FLocalLLMDialoguePresentationState* State = DialoguePresentations.Find(SessionId))
+    {
+        OutState = *State;
+        return true;
+    }
+    OutState = {};
+    return false;
 }
 
 FGuid ULocalLLMSubsystem::SubmitImage(const FLocalLLMImageInput& Image, const FString& Prompt)
@@ -302,7 +459,7 @@ FGuid ULocalLLMSubsystem::SubmitAudioForSession(const FGuid& SessionId, const FL
     }
 
     EnqueueCommand(static_cast<uint8>(ELocalLLMCommandType::SubmitAudio), RequestId, SessionId, Prompt, Audio,
-        Settings->AudioInputStrategy, Settings->SpeechToText);
+        Settings->AudioInputStrategy, Settings->GetEffectiveSpeechToText());
     return RequestId;
 }
 
@@ -327,7 +484,7 @@ FGuid ULocalLLMSubsystem::PreloadSpeechToText()
     FLocalLLMCommand Command;
     Command.Type = ELocalLLMCommandType::PreloadSpeechToText;
     Command.RequestId = RequestId;
-    Command.SpeechToText = Settings->SpeechToText;
+    Command.SpeechToText = Settings->GetEffectiveSpeechToText();
     Worker->Enqueue(MoveTemp(Command));
     return RequestId;
 }
@@ -353,8 +510,9 @@ FGuid ULocalLLMSubsystem::TranscribeAudioForSession(const FGuid& SessionId, cons
     Command.SessionId = SessionId;
     Command.Audio = Audio;
     Command.AudioInputStrategy = ELocalLLMAudioInputStrategy::TranscriptionOnly;
-    Command.SpeechToText = Settings->SpeechToText;
-    Command.SpeechVocabulary = SpeechVocabularyEntries;
+    Command.SpeechToText = Settings->GetEffectiveSpeechToText();
+    Command.SpeechVocabulary = GetSpeechVocabularyForSession(SessionId);
+    Command.AuthoredVocabularyCount=SpeechVocabularyEntries.Num();
     Command.ActiveSpeechVocabularyTags = ActiveSpeechVocabularyTags;
     Worker->Enqueue(MoveTemp(Command));
     return RequestId;
@@ -363,6 +521,38 @@ FGuid ULocalLLMSubsystem::TranscribeAudioForSession(const FGuid& SessionId, cons
 void ULocalLLMSubsystem::SetSpeechVocabulary(ULocalLLMSpeechVocabulary* Vocabulary)
 {
     SpeechVocabularyEntries = Vocabulary ? Vocabulary->Entries : TArray<FLocalLLMSpeechVocabularyEntry>();
+}
+
+void ULocalLLMSubsystem::InvalidateAutomaticVocabulary() { AutomaticVocabulary.Reset(); }
+
+void ULocalLLMSubsystem::RefreshAutomaticVocabulary(const FGuid& SessionId)
+{
+    if(!GetDefault<ULocalLLMSettings>()->bAutomaticLoreVocabulary||AutomaticVocabulary.Contains(SessionId))return;
+    const auto* Profile=SessionProfiles.Find(SessionId);if(!Profile)return;
+    auto Entries=LocalLLMAutomaticVocabulary::Build(*Profile,SharedWorld,GetVisibleDynamicLoreFactsForSession(SessionId));
+    // Registered participants' PUBLIC names can be addressed; never import their
+    // private backstory/knowledge into someone else's hotword list.
+    for(const auto& P:SessionProfiles)
+    {
+        const FString Name=P.Value.DisplayName.IsEmpty()?P.Value.CharacterId.ToString():P.Value.DisplayName;
+        if(Name.IsEmpty()||Entries.ContainsByPredicate([&](const auto& E){return E.CanonicalText.Equals(Name,ESearchCase::IgnoreCase);}))continue;
+        if(Entries.Num()>=64)Entries.Pop();
+        FLocalLLMSpeechVocabularyEntry E;E.CanonicalText=Name;E.Priority=100;Entries.Insert(E,0);
+    }
+    AutomaticVocabulary.Add(SessionId,MoveTemp(Entries));
+}
+
+TArray<FLocalLLMSpeechVocabularyEntry> ULocalLLMSubsystem::GetSpeechVocabularyForSession(const FGuid& SessionId)
+{
+    TArray<FLocalLLMSpeechVocabularyEntry> Result=SpeechVocabularyEntries;
+    if(GetDefault<ULocalLLMSettings>()->bAutomaticLoreVocabulary)
+    {
+        RefreshAutomaticVocabulary(SessionId);
+        if(const auto* Auto=AutomaticVocabulary.Find(SessionId))
+            for(const auto& E:*Auto)
+                if(!Result.ContainsByPredicate([&](const auto& M){return M.CanonicalText.Equals(E.CanonicalText,ESearchCase::IgnoreCase);}))Result.Add(E);
+    }
+    return Result;
 }
 
 void ULocalLLMSubsystem::SetSpeechVocabularyEntries(const TArray<FLocalLLMSpeechVocabularyEntry>& Entries)
@@ -447,7 +637,9 @@ FGuid ULocalLLMSubsystem::VerifySpeakerForSession(
 
 FGuid ULocalLLMSubsystem::SetSharedWorldContext(const FLocalLLMWorldContext& World)
 {
+    ++DialogueContextRevision;
     SharedWorld = World;
+    InvalidateAutomaticVocabulary();
     const FGuid RequestId = FGuid::NewGuid();
     FLocalLLMCommand Command;
     Command.Type = ELocalLLMCommandType::UpdateWorldContext;
@@ -592,6 +784,7 @@ bool ULocalLLMSubsystem::RegisterTool(const FLocalLLMToolDefinition& Tool)
     for (const TCHAR Character : Tool.Name)
         if (!FChar::IsAlnum(Character) && Character != TEXT('_')) return false;
     Tools.Add(Tool.Name.ToLower(), Tool);
+    ++DialogueContextRevision;
     FLocalLLMCommand Command;
     Command.Type = ELocalLLMCommandType::UpdateTools;
     Command.RequestId = FGuid::NewGuid();
@@ -611,6 +804,7 @@ int32 ULocalLLMSubsystem::RegisterToolSet(ULocalLLMToolSet* ToolSet)
 bool ULocalLLMSubsystem::UnregisterTool(const FString& ToolName)
 {
     if (!Worker || Tools.Remove(ToolName.ToLower()) == 0) return false;
+    ++DialogueContextRevision;
     FLocalLLMCommand Command;
     Command.Type = ELocalLLMCommandType::UpdateTools;
     Command.RequestId = FGuid::NewGuid();
@@ -621,6 +815,7 @@ bool ULocalLLMSubsystem::UnregisterTool(const FString& ToolName)
 
 void ULocalLLMSubsystem::ClearTools()
 {
+    ++DialogueContextRevision;
     Tools.Reset();
     if (!Worker) return;
     FLocalLLMCommand Command;
@@ -640,6 +835,7 @@ FGuid ULocalLLMSubsystem::SubmitToolResult(const FGuid& SessionId, const FGuid& 
 {
     const FGuid RequestId = FGuid::NewGuid();
     if (!ValidateSession(SessionId, RequestId)) return RequestId;
+    ++DialogueContextRevision;
     FLocalLLMCommand Command;
     Command.Type = ELocalLLMCommandType::SubmitToolResult;
     Command.RequestId = RequestId;
@@ -720,6 +916,7 @@ FGuid ULocalLLMSubsystem::CompactConversationForSession(const FGuid& SessionId)
 
 FGuid ULocalLLMSubsystem::UndoLastConversationTurnForSession(const FGuid& SessionId)
 {
+    ++DialogueContextRevision;
     const FGuid RequestId = FGuid::NewGuid();
     if (!ValidateSession(SessionId, RequestId)) return RequestId;
     EnqueueCommand(static_cast<uint8>(ELocalLLMCommandType::UndoConversationTurn), RequestId, SessionId);
@@ -745,6 +942,7 @@ FGuid ULocalLLMSubsystem::ResetConversation()
 
 FGuid ULocalLLMSubsystem::ResetConversationForSession(const FGuid& SessionId)
 {
+    ++DialogueContextRevision;
     const FGuid RequestId = FGuid::NewGuid();
     if (!ValidateSession(SessionId, RequestId)) return RequestId;
     EnqueueCommand(static_cast<uint8>(ELocalLLMCommandType::ResetConversation), RequestId, SessionId);
@@ -754,6 +952,10 @@ FGuid ULocalLLMSubsystem::ResetConversationForSession(const FGuid& SessionId)
 bool ULocalLLMSubsystem::Tick(float)
 {
     if (!Worker) return true;
+    // Amortize startup/update harvesting across ticks, once per registered
+    // session, rather than loading arbitrary assets or running an inference scan.
+    if(GetDefault<ULocalLLMSettings>()->bAutomaticLoreVocabulary)
+        for(const auto& P:SessionProfiles)if(!AutomaticVocabulary.Contains(P.Key)){RefreshAutomaticVocabulary(P.Key);break;}
     FLocalLLMEvent Event;
     while (Worker->DequeueEvent(Event))
     {
@@ -780,13 +982,27 @@ void ULocalLLMSubsystem::EnqueueCommand(
     Command.Audio = MoveTemp(Audio);
     Command.AudioInputStrategy = AudioInputStrategy;
     Command.SpeechToText = MoveTemp(SpeechToText);
-    Command.SpeechVocabulary = SpeechVocabularyEntries;
+    if(Command.Type==ELocalLLMCommandType::SubmitAudio||Command.Type==ELocalLLMCommandType::TranscribeAudio)
+        Command.SpeechVocabulary = GetSpeechVocabularyForSession(SessionId);
+    Command.AuthoredVocabularyCount=SpeechVocabularyEntries.Num();
     Command.ActiveSpeechVocabularyTags = ActiveSpeechVocabularyTags;
     Worker->Enqueue(MoveTemp(Command));
 }
 
 void ULocalLLMSubsystem::DispatchEvent(const FLocalLLMEvent& Event)
 {
+#if WITH_DEV_AUTOMATION_TESTS
+    if (AutomationEventObserver) AutomationEventObserver(Event);
+#endif
+    if(Event.Type==ELocalLLMEventType::CharacterEnrichmentUpdated)++CompletedEnrichmentJobs;
+    if (Event.Type == ELocalLLMEventType::ModelLoaded || Event.Type == ELocalLLMEventType::ModelUnloaded)
+        DialoguePresentations.Reset();
+    else if ((Event.Type == ELocalLLMEventType::DialoguePrepared ||
+        Event.Type == ELocalLLMEventType::DialoguePresentationUpdated || Event.Type == ELocalLLMEventType::DialogueParentConfirmed) && Sessions.Contains(Event.SessionId))
+        DialoguePresentations.Add(Event.SessionId, Event.Presentation);
+    else if (Event.Type == ELocalLLMEventType::ConversationTurnUndone ||
+        (Event.Type == ELocalLLMEventType::TurnCompleted && Event.Text == TEXT("Conversation reset")))
+        DialoguePresentations.Remove(Event.SessionId);
     if (Event.Type == ELocalLLMEventType::ModelLoaded) bModelLoaded = true;
     else if (Event.Type == ELocalLLMEventType::ModelUnloaded) bModelLoaded = false;
     else if (Event.Type == ELocalLLMEventType::SessionCreated)
@@ -796,7 +1012,9 @@ void ULocalLLMSubsystem::DispatchEvent(const FLocalLLMEvent& Event)
     else if (Event.Type == ELocalLLMEventType::TurnCompleted && Event.SessionId.IsValid())
     {
         if (FLocalLLMSessionInfo* Info = Sessions.Find(Event.SessionId))
-            Info->StoredMessageCount = Event.Text == TEXT("Conversation reset") ? 0 : Info->StoredMessageCount + 2;
+            Info->StoredMessageCount = Event.Presentation.GenerationRequestId.IsValid()
+                ? Event.Presentation.StoredMessageCount
+                : (Event.Text == TEXT("Conversation reset") ? 0 : Info->StoredMessageCount + 2);
     }
     else if (Event.Type == ELocalLLMEventType::ConversationCompacted && Event.SessionId.IsValid())
     {
@@ -852,6 +1070,12 @@ void ULocalLLMSubsystem::DispatchEvent(const FLocalLLMEvent& Event)
     }
     switch (Event.Type)
     {
+    case ELocalLLMEventType::DialogueFirstSentenceCandidate:
+        break;
+    case ELocalLLMEventType::DialoguePrepared:
+    case ELocalLLMEventType::DialoguePresentationUpdated:
+        OnDialoguePresentationChanged.Broadcast(Event.Presentation);
+        break;
     case ELocalLLMEventType::TextDelta:
         OnTextDelta.Broadcast(Event.RequestId, Event.SessionId, Event.CharacterId, Event.Text);
         break;

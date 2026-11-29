@@ -46,15 +46,9 @@ foreach ($path in @(
     "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/decoder.int8.onnx",
     "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/joiner.int8.onnx",
     "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/tokens.txt",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/lm_flow.int8.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/lm_main.int8.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/encoder.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/decoder.int8.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/text_conditioner.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/vocab.json",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/token_scores.json",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/LICENSE",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/README.md",
+    "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/bpe.vocab",
+    "Models/PocketTTS/english_18m_refl_2026-10/model.safetensors",
+    "Models/PocketTTS/english_18m_refl_2026-10/tokenizer.model",
     "ModelLicenses/Gemma4/LICENSE",
     "ModelLicenses/Gemma4/NOTICE.md",
     "ModelLicenses/Parakeet/LICENSE",
@@ -90,7 +84,7 @@ foreach ($path in @(
 $expectedModelRoots = @(
     (Join-Path $root "Models/Gemma4E2B"),
     (Join-Path $root "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8"),
-    (Join-Path $root "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26")
+    (Join-Path $root "Models/PocketTTS/english_18m_refl_2026-10")
 )
 $modelFiles = Get-ChildItem -LiteralPath (Join-Path $root "Models") -File -Recurse -Force -ErrorAction SilentlyContinue
 foreach ($file in $modelFiles) {

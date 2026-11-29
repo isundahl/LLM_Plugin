@@ -111,8 +111,21 @@ public:
         JoinerUtf8 = TCHAR_TO_UTF8(*Joiner);
         TokensUtf8 = TCHAR_TO_UTF8(*Tokens);
 
-        const FString DecodingMethod = Config.DecodingMethod.IsEmpty()
+        FString DecodingMethod = Config.DecodingMethod.IsEmpty()
             ? TEXT("greedy_search") : Config.DecodingMethod.ToLower();
+        FString Bpe;
+        bHintsEnabled=Config.bUseVocabularyHints;
+        if(bHintsEnabled)
+        {
+            if(!FindModelFile(Directory,{TEXT("bpe.vocab")},Bpe))
+            {
+                bHintsEnabled=false;
+                DecodingMethod=TEXT("greedy_search");
+                UE_LOG(LogLocalMultimodalLLM,Warning,TEXT("Automatic lore speech biasing unavailable: matching bpe.vocab is missing beside Parakeet tokens.txt. Continuing ordinary greedy transcription; install the complete Starter Model Pack to enable biasing. Do not substitute another tokenizer."));
+            }
+            else DecodingMethod=TEXT("modified_beam_search");
+        }
+        BpeUtf8=TCHAR_TO_UTF8(*Bpe);
         if (DecodingMethod != TEXT("greedy_search") &&
             DecodingMethod != TEXT("modified_beam_search"))
         {
@@ -134,6 +147,12 @@ public:
         RecognizerConfig.model_config.debug = 0;
         RecognizerConfig.model_config.provider = "cpu";
         RecognizerConfig.model_config.model_type = "nemo_transducer";
+        if(bHintsEnabled)
+        {
+            RecognizerConfig.model_config.modeling_unit="bpe";
+            RecognizerConfig.model_config.bpe_vocab=BpeUtf8.c_str();
+            RecognizerConfig.hotwords_score=1.5f;
+        }
         RecognizerConfig.decoding_method = DecodingMethodUtf8.c_str();
         RecognizerConfig.max_active_paths = FMath::Clamp(Config.MaxActivePaths, 1, 16);
 
@@ -146,6 +165,22 @@ public:
         ConfiguredLanguage = Config.Language;
         FinalSilencePaddingMilliseconds = FMath::Clamp(
             Config.FinalSilencePaddingMilliseconds, 0, 1000);
+        // Loading ONNX sessions alone can leave first-inference initialization
+        // on the first player utterance. Warm one bounded private silent stream;
+        // bypass the public digital-silence fast path and discard every token.
+        const double WarmupStart=FPlatformTime::Seconds();
+        const auto* Warmup=SherpaOnnxCreateOfflineStream(Recognizer);
+        if(!Warmup) {OutError=TEXT("Parakeet warmup stream could not be created");Unload();return false;}
+        TArray<float> Silence;Silence.SetNumZeroed(16000);
+        SherpaOnnxAcceptWaveformOffline(Warmup,16000,Silence.GetData(),Silence.Num());
+        SherpaOnnxDecodeOfflineStream(Recognizer,Warmup);
+        const auto* WarmupResult=SherpaOnnxGetOfflineStreamResult(Warmup);
+        const bool bWarmupSucceeded=WarmupResult!=nullptr;
+        if(WarmupResult) SherpaOnnxDestroyOfflineRecognizerResult(WarmupResult);
+        SherpaOnnxDestroyOfflineStream(Warmup);
+        if(!bWarmupSucceeded) {OutError=TEXT("Parakeet warmup returned no result");Unload();return false;}
+        UE_LOG(LogLocalMultimodalLLM,Display,TEXT("Silent Parakeet startup warmup completed in %.0f ms (no transcript published)"),
+            (FPlatformTime::Seconds()-WarmupStart)*1000);
         return true;
     }
 
@@ -160,6 +195,10 @@ public:
 
     virtual bool Transcribe(const FLocalLLMAudioInput& Audio, FLocalSpeechToTextResult& OutResult,
         FString& OutError, const FLocalSpeechToTextCancelCheck& IsCancelled) override
+    { return TranscribeWithHints(Audio,{},OutResult,OutError,IsCancelled); }
+
+    virtual bool TranscribeWithHints(const FLocalLLMAudioInput& Audio,const TArray<FString>& Hints,
+        FLocalSpeechToTextResult& OutResult,FString& OutError,const FLocalSpeechToTextCancelCheck& IsCancelled) override
     {
         if (!Recognizer)
         {
@@ -189,6 +228,23 @@ public:
             Samples = Mono.GetData();
         }
 
+        // A decoder can hallucinate even on exact digital silence (observed in
+        // the pinned TDT beam decoder). Do not ask it to invent a transcript.
+        // This is NOT another room-volume/VAD threshold: -140 dBFS peak only,
+        // leaving quiet but nonzero speech to the microphone's existing policy.
+        float Peak=0;
+        for(int32 I=0;I<SampleCount;++I)
+        {
+            if(!FMath::IsFinite(Samples[I])){OutError=TEXT("Speech audio contains non-finite samples");return false;}
+            Peak=FMath::Max(Peak,FMath::Abs(Samples[I]));
+        }
+        if(SampleCount<=0||Peak<=1.e-7f)
+        {
+            OutResult={};OutResult.DetectedLanguage=ConfiguredLanguage;
+            OutResult.VocabularyHintStatus=TEXT("Digital silence; decoder and hotwords not invoked");
+            return true;
+        }
+
         // Offline transducer models need a small amount of right-context to flush the final
         // tokens. Supplying an utterance that ends close to speech can otherwise turn
         // "Do you like your job here?" into "Do you like". This padding is synthesized in
@@ -206,12 +262,26 @@ public:
             SampleCount = FinalizedSamples.Num();
         }
 
-        const SherpaOnnxOfflineStream* Stream = SherpaOnnxCreateOfflineStream(Recognizer);
+        TArray<FString> SafeHints;int32 HintCharacters=0;
+        if(bHintsEnabled)for(const auto& Hint:Hints)
+        {
+            if(Hint.IsEmpty()||Hint.Len()>64||HintCharacters+Hint.Len()>4096||SafeHints.Num()>=128)continue;
+            bool Safe=true;for(TCHAR C:Hint)if(!(FChar::IsAlnum(C)||C==' '||C=='-'||C=='\'')){Safe=false;break;}
+            if(Safe){SafeHints.AddUnique(Hint);HintCharacters+=Hint.Len();}
+        }
+        const std::string Hotwords=TCHAR_TO_UTF8(*FString::Join(SafeHints,TEXT("/")));
+        const SherpaOnnxOfflineStream* Stream = SafeHints.IsEmpty()?SherpaOnnxCreateOfflineStream(Recognizer):
+            SherpaOnnxCreateOfflineStreamWithHotwords(Recognizer,Hotwords.c_str());
+        OutResult.VocabularyHintsApplied=SafeHints.Num();
+        OutResult.VocabularyHintStatus=bHintsEnabled?TEXT("Per-stream BPE hotwords"):
+            TEXT("Native vocabulary biasing disabled or tokenizer unavailable; ordinary transcription");
         if (!Stream)
         {
             OutError = TEXT("sherpa-onnx could not create an offline transcription stream");
             return false;
         }
+        if (!SafeHints.IsEmpty())
+            UE_LOG(LogLocalMultimodalLLM,Verbose,TEXT("STT active hotwords: %s"),*FString::Join(SafeHints,TEXT(", ")));
         SherpaOnnxAcceptWaveformOffline(Stream, Audio.SampleRate, Samples, SampleCount);
         SherpaOnnxDecodeOfflineStream(Recognizer, Stream);
         const SherpaOnnxOfflineRecognizerResult* Result = SherpaOnnxGetOfflineStreamResult(Stream);
@@ -238,6 +308,8 @@ private:
     std::string JoinerUtf8;
     std::string TokensUtf8;
     std::string DecodingMethodUtf8;
+    std::string BpeUtf8;
+    bool bHintsEnabled=false;
     FString ConfiguredLanguage;
     int32 FinalSilencePaddingMilliseconds = 320;
 };

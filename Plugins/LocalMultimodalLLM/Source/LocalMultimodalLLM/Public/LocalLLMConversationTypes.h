@@ -55,3 +55,24 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
     const FLocalLLMParticipantHeardDialogue&, Hearing);
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FLocalLLMNoRecipientDelegate);
+
+/** Explicit group membership with bounded autonomous reply bursts; never started by proximity alone. */
+USTRUCT(BlueprintType)
+struct LOCALMULTIMODALLLM_API FLocalLLMGroupConversationState
+{
+    GENERATED_BODY()
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Conversation") FGuid ConversationId;
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Conversation") TArray<FName> CharacterIds;
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Conversation") FName CurrentSpeakerId;
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Conversation") int32 CompletedTurns = 0;
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Conversation") int32 MaximumTurns = 0;
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Conversation") bool bActive = false;
+    /** Membership/transcript retained, but no autonomous turns are scheduled. Actual player input resumes this group. */
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Conversation") bool bExchangeIdle = false;
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Conversation") bool bCoordinatingScene = false;
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Conversation") bool bWaitingForPlayer = false;
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Conversation") FString StopReason;
+};
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FLocalLLMGroupConversationDelegate,
+    const FLocalLLMGroupConversationState&, State);

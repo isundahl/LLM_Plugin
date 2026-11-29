@@ -4,6 +4,10 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+# The legacy procedure created a second source/build tree outside the owned
+# workspace and could switch a supplied checkout in place. Keep the filename
+# for old links, but require the guarded, read-only-source replacement.
+throw 'Legacy native builder is retired. Use RebuildLlamaCpp-Win64.ps1 (optionally -SourceDirectory); it reuses the owned workspace and applies storage/rollback guards.'
 $Commit = "2969d6d15d67a08e7b83f26164b15350c79c5248"
 $VcVars = "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
 $Ninja = "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe"

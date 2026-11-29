@@ -5,17 +5,22 @@
 #include "ILocalSpeechToTextBackend.h"
 #include "ILocalSpeakerEmbeddingBackend.h"
 #include "LocalLLMSpeechVocabulary.h"
+#include "LocalLLMSettings.h"
+#include "Speech/LocalLLMAutomaticVocabulary.h"
+#include "LocalMultimodalLLMModule.h"
 #include "HAL/Event.h"
 #include "HAL/PlatformProcess.h"
 #include "HAL/RunnableThread.h"
 
 FLocalLLMInferenceWorker::FLocalLLMInferenceWorker()
 {
+    bBackgroundEnrichment=GetDefault<ULocalLLMSettings>()->bBackgroundCharacterEnrichment;
+    bConservativeMemoryRetention=GetDefault<ULocalLLMSettings>()->bConservativeMemoryRetention;
     WakeEvent = FPlatformProcess::GetSynchEventFromPool(false);
     Backend = CreateLocalLLMBackend(
         ActiveBackend,
         [this](FLocalLLMEvent&& Event) { PushEvent(MoveTemp(Event)); },
-        [this]() { return bCancelRequested.Load() || bStopRequested.Load(); });
+        [this]() { return Cancellation.IsCancelled() || bStopRequested.Load(); });
     Thread = FRunnableThread::Create(this, TEXT("LocalLLMInference"), 0, TPri_BelowNormal);
     check(Thread);
 }
@@ -43,10 +48,12 @@ FLocalLLMInferenceWorker::~FLocalLLMInferenceWorker()
 
 void FLocalLLMInferenceWorker::Enqueue(FLocalLLMCommand&& Command)
 {
-    if (Command.Type == ELocalLLMCommandType::Cancel) bCancelRequested.Store(true);
-    else if (Command.Type == ELocalLLMCommandType::SubmitText || Command.Type == ELocalLLMCommandType::SubmitImage || Command.Type == ELocalLLMCommandType::SubmitAudio || Command.Type == ELocalLLMCommandType::TranscribeAudio || Command.Type == ELocalLLMCommandType::CreateSpeakerProfile || Command.Type == ELocalLLMCommandType::VerifySpeaker || Command.Type == ELocalLLMCommandType::EvaluateRelationship)
-        bCancelRequested.Store(false);
-    Commands.Enqueue(MoveTemp(Command));
+    ++CriticalQueued;
+    Cancellation.PreemptMaintenance();
+    if (Command.Type == ELocalLLMCommandType::Cancel) Cancellation.Cancel(Command.RequestId);
+    else Cancellation.Register(Command.RequestId);
+    if(Command.bBackground) BackgroundCommands.Enqueue(MoveTemp(Command));
+    else Commands.Enqueue(MoveTemp(Command));
     WakeEvent->Trigger();
 }
 
@@ -57,14 +64,42 @@ uint32 FLocalLLMInferenceWorker::Run()
     while (!bStopRequested.Load())
     {
         FLocalLLMCommand Command;
-        while (Commands.Dequeue(Command))
+        while (Commands.Dequeue(Command) || BackgroundCommands.Dequeue(Command))
         {
+            const FGuid RequestId = Command.RequestId;
+            const bool bCancelCommand = Command.Type == ELocalLLMCommandType::Cancel;
+            const bool bAmbient=Command.Type==ELocalLLMCommandType::DecideAmbientEncounter;
+            if (!bCancelCommand) Cancellation.Begin(RequestId,bAmbient);
+            if(bAmbient && !Commands.IsEmpty())Cancellation.Cancel(RequestId);
             ProcessCommand(MoveTemp(Command));
+            --CriticalQueued;
+            if (!bCancelCommand) Cancellation.End(RequestId);
             if (bStopRequested.Load()) break;
         }
-        if (!bStopRequested.Load()) WakeEvent->Wait();
+        if (!bStopRequested.Load() && ProcessMaintenance()) continue;
+        if (!bStopRequested.Load()) WakeEvent->Wait(250);
     }
     return 0;
+}
+
+bool FLocalLLMInferenceWorker::ProcessMaintenance()
+{
+    if((!bBackgroundEnrichment&&!bConservativeMemoryRetention)||CriticalQueued.Load()>0||bStopRequested.Load())return false;
+    const double Now=FPlatformTime::Seconds();
+    for(auto& Pair:EnrichmentJobs)
+    {
+        if(!Pair.Value.bDirty||Now-Pair.Value.LastAttempt<5.0||!SessionDefinitions.Contains(Pair.Key))continue;
+        Pair.Value.LastAttempt=Now;
+        const FGuid Request=FGuid::NewGuid();Cancellation.Register(Request);Cancellation.Begin(Request,true);
+        // Close the race between observing an empty queue and acquiring the active
+        // maintenance slot. New work preempts only maintenance, never dialogue.
+        if(CriticalQueued.Load()>0)Cancellation.Cancel(Request);
+        const bool Complete=Backend->EnrichCharacter(Pair.Key,Request,bConservativeMemoryRetention,bBackgroundEnrichment);
+        const bool Aborted=Cancellation.IsCancelled();Cancellation.End(Request);
+        if(Complete&&!Aborted)Pair.Value.bDirty=false;
+        return true;
+    }
+    return false;
 }
 
 void FLocalLLMInferenceWorker::Stop()
@@ -82,7 +117,7 @@ void FLocalLLMInferenceWorker::ProcessCommand(FLocalLLMCommand&& Command)
         Backend = CreateLocalLLMBackend(
             ActiveBackend,
             [this](FLocalLLMEvent&& Event) { PushEvent(MoveTemp(Event)); },
-            [this]() { return bCancelRequested.Load() || bStopRequested.Load(); });
+            [this]() { return Cancellation.IsCancelled() || bStopRequested.Load(); });
         if (bHasSharedWorld) Backend->UpdateWorldContext(SharedWorld, FGuid::NewGuid());
         if (!RegisteredTools.IsEmpty()) Backend->UpdateTools(RegisteredTools, FGuid::NewGuid());
         for (const TPair<FGuid, FLocalLLMCharacterProfile>& Pair : SessionDefinitions)
@@ -101,6 +136,18 @@ void FLocalLLMInferenceWorker::ProcessCommand(FLocalLLMCommand&& Command)
     else if (Command.Type == ELocalLLMCommandType::UpdateTools)
         RegisteredTools = Command.Tools;
 
+    if(Command.Type==ELocalLLMCommandType::DestroySession)EnrichmentJobs.Remove(Command.SessionId);
+    else if(Command.Type==ELocalLLMCommandType::UnloadModel)EnrichmentJobs.Reset();
+    else if(Command.Type==ELocalLLMCommandType::UpdateWorldContext)
+        for(const auto& P:SessionDefinitions)EnrichmentJobs.FindOrAdd(P.Key).bDirty=true;
+    else if(Command.Type==ELocalLLMCommandType::UpdateSession ||
+        (Command.Type==ELocalLLMCommandType::ReportDialoguePresentation &&
+         Command.PresentationStatus!=ELocalLLMDialoguePresentationStatus::Presenting &&
+         Command.PresentationStatus!=ELocalLLMDialoguePresentationStatus::Discarded))
+        EnrichmentJobs.FindOrAdd(Command.SessionId).bDirty=true;
+    else if(Command.Type==ELocalLLMCommandType::ResetConversation||Command.Type==ELocalLLMCommandType::UndoConversationTurn)
+        EnrichmentJobs.Remove(Command.SessionId);
+
     switch (Command.Type)
     {
     case ELocalLLMCommandType::LoadModel: Backend->LoadModel(Command.ModelConfig, Command.RequestId); break;
@@ -112,6 +159,16 @@ void FLocalLLMInferenceWorker::ProcessCommand(FLocalLLMCommand&& Command)
     case ELocalLLMCommandType::UpdateTools: Backend->UpdateTools(Command.Tools, Command.RequestId); break;
     case ELocalLLMCommandType::SubmitToolResult: Backend->SubmitToolResult(Command.SessionId, Command.ToolCallId, Command.Text, Command.bToolSuccess, Command.RequestId); break;
     case ELocalLLMCommandType::SubmitText: Backend->SubmitText(Command.SessionId, Command.Text, Command.RequestId); break;
+    case ELocalLLMCommandType::PrepareDialogue: Backend->PrepareDialogue(Command.SessionId, Command.Text, Command.RequestId,
+        Command.bSceneDirection,Command.ReplyAddressee,Command.bNpcPairOpening,Command.GroupInputSpeaker); break;
+    case ELocalLLMCommandType::RecordDialogueObservation:
+        Backend->RecordDialogueObservation(Command.SessionId, Command.ObservationSpeakerId, Command.Text, Command.RequestId); break;
+    case ELocalLLMCommandType::RecordSharedDialogue:
+        Backend->RecordSharedDialogue(Command.TranscriptEntryId, Command.ObservationSpeakerId,
+            Command.Text, Command.ListenerSessions, Command.RequestId, Command.bPlayerSpeech); break;
+    case ELocalLLMCommandType::ReportDialoguePresentation:
+        Backend->ReportDialoguePresentation(Command.SessionId, Command.GenerationRequestId,
+            Command.PresentedCharacters, Command.PresentationStatus, Command.RequestId); break;
     case ELocalLLMCommandType::SubmitImage: Backend->SubmitImage(Command.SessionId, Command.Image, Command.Text, Command.RequestId); break;
     case ELocalLLMCommandType::SubmitAudio: ProcessAudio(MoveTemp(Command)); break;
     case ELocalLLMCommandType::TranscribeAudio: ProcessTranscription(MoveTemp(Command), false); break;
@@ -122,8 +179,18 @@ void FLocalLLMInferenceWorker::ProcessCommand(FLocalLLMCommand&& Command)
     case ELocalLLMCommandType::SetRelationshipRating: Backend->SetRelationshipRating(Command.SessionId, Command.CriterionName, Command.RelationshipRating, Command.RequestId); break;
     case ELocalLLMCommandType::CompactConversation: Backend->CompactConversation(Command.SessionId, Command.RequestId); break;
     case ELocalLLMCommandType::UndoConversationTurn: Backend->UndoLastConversationTurn(Command.SessionId, Command.RequestId); break;
-    case ELocalLLMCommandType::Cancel: Backend->Cancel(Command.RequestId); bCancelRequested.Store(false); break;
+    case ELocalLLMCommandType::Cancel: Backend->Cancel(Command.RequestId); Cancellation.Forget(Command.RequestId); break;
     case ELocalLLMCommandType::ResetConversation: Backend->ResetConversation(Command.SessionId, Command.RequestId); break;
+    case ELocalLLMCommandType::CoordinateScene: Backend->CoordinateScene(Command.Scene,Command.RequestId); break;
+    case ELocalLLMCommandType::DecideAmbientEncounter:
+        Backend->DecideAmbientEncounter(Command.Text,Command.bCanTalkInAmbientEncounter,Command.RequestId);break;
+    case ELocalLLMCommandType::PrepareLookahead: Backend->PrepareLookahead(Command.SessionId,Command.Text,Command.ExpectedParent,Command.RequestId,Command.ReplyAddressee); break;
+    case ELocalLLMCommandType::ConfirmDialogueParent: Backend->ConfirmDialogueParent(Command.ExpectedParent,Command.SessionId,Command.GenerationRequestId,Command.ListenerSessions,Command.RequestId); break;
+    case ELocalLLMCommandType::RehearseScene:
+        if(Backend->SupportsSceneRehearsal())Backend->RehearseScene(Command.Scene,Command.SceneBufferId,Command.SceneBufferTurns,Command.RequestId);
+        else {FLocalLLMEvent E;E.Type=ELocalLLMEventType::Error;E.RequestId=Command.RequestId;E.Text=TEXT("Backend does not support scene rehearsal; use ordinary lookahead");PushEvent(MoveTemp(E));}
+        break;
+    case ELocalLLMCommandType::AdoptRehearsedTurn: Backend->AdoptRehearsedTurn(Command.SceneBufferId,Command.SceneBufferIndex,Command.ExpectedParent,Command.SessionId,Command.RequestId); break;
     default: checkNoEntry(); break;
     }
 }
@@ -197,8 +264,9 @@ void FLocalLLMInferenceWorker::ProcessTranscription(FLocalLLMCommand&& Command, 
 
     FLocalSpeechToTextResult Result;
     FString Error;
-    if (!SpeechToTextBackend->Transcribe(Command.Audio, Result, Error,
-        [this]() { return bCancelRequested.Load() || bStopRequested.Load(); }))
+    const auto Hints=LocalLLMAutomaticVocabulary::Hints(Command.SpeechVocabulary,Command.ActiveSpeechVocabularyTags,Command.AuthoredVocabularyCount);
+    if (!SpeechToTextBackend->TranscribeWithHints(Command.Audio, Hints, Result, Error,
+        [this]() { return Cancellation.IsCancelled() || bStopRequested.Load(); }))
     {
         FLocalLLMEvent Event;
         Event.Type = ELocalLLMEventType::Error;
@@ -210,6 +278,7 @@ void FLocalLLMInferenceWorker::ProcessTranscription(FLocalLLMCommand&& Command, 
         return;
     }
     Result.Text.TrimStartAndEndInline();
+    UE_LOG(LogLocalMultimodalLLM,Verbose,TEXT("STT vocabulary: candidates=%d applied=%d; %s"),Hints.Num(),Result.VocabularyHintsApplied,*Result.VocabularyHintStatus);
     if (Result.Text.IsEmpty())
     {
         FLocalLLMEvent Event;
@@ -270,8 +339,7 @@ void FLocalLLMInferenceWorker::ProcessTranscription(FLocalLLMCommand&& Command, 
 bool FLocalLLMInferenceWorker::EnsureSpeechToTextLoaded(
     const FLocalLLMSpeechToTextConfig& Config, FString& OutError)
 {
-    const bool bProviderChanged = ActiveSpeechToTextProvider != Config.Provider ||
-        ActiveSpeechToTextModelPath != Config.ModelPath;
+    const bool bProviderChanged = !ActiveSpeechToTextConfig.SameRuntime(Config);
     if (SpeechToTextBackend && !bProviderChanged) return true;
 
     if (SpeechToTextBackend) SpeechToTextBackend->Unload();
@@ -289,6 +357,7 @@ bool FLocalLLMInferenceWorker::EnsureSpeechToTextLoaded(
         SpeechToTextBackend.Reset();
         return false;
     }
+    ActiveSpeechToTextConfig=Config;
     return true;
 }
 
@@ -352,7 +421,7 @@ void FLocalLLMInferenceWorker::ProcessSpeakerEmbedding(FLocalLLMCommand&& Comman
     TArray<float> Embedding;
     FString ExtractionError;
     if (!SpeakerEmbeddingBackend->ExtractEmbedding(Command.Audio, Embedding, ExtractionError,
-        [this]() { return bCancelRequested.Load() || bStopRequested.Load(); }))
+        [this]() { return Cancellation.IsCancelled() || bStopRequested.Load(); }))
     {
         FLocalLLMEvent Error;
         Error.Type = ELocalLLMEventType::Error;

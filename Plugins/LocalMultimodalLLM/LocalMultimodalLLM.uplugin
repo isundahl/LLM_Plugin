@@ -1,7 +1,7 @@
 {
   "FileVersion": 3,
-  "Version": 3,
-  "VersionName": "0.3.0-beta",
+  "Version": 5,
+  "VersionName": "0.5.0-beta",
   "EngineVersion": "5.8",
   "FriendlyName": "Local Multimodal LLM",
   "Description": "Private, offline character dialogue with local LLM, speech, memory, routing, and constrained Unreal actions. Requires Unreal Engine's built-in Audio Capture plugin for microphone input.",
@@ -24,6 +24,14 @@
       "Name": "LocalMultimodalLLM",
       "Type": "Runtime",
       "LoadingPhase": "Default",
+      "PlatformAllowList": [
+        "Win64"
+      ]
+    },
+    {
+      "Name": "LocalMultimodalLLMEditor",
+      "Type": "Editor",
+      "LoadingPhase": "PostEngineInit",
       "PlatformAllowList": [
         "Win64"
       ]

@@ -293,6 +293,13 @@ bool ULocalLLMMicrophoneComponent::IsListening() const
     return Impl && Impl->bListening;
 }
 
+void ULocalLLMMicrophoneComponent::EnableSupportedEchoCancellation()
+{
+    Audio::FCaptureDeviceInfo Device;
+    if (Impl && Impl->Capture.GetCaptureDeviceInfo(Device, Config.DeviceIndex) && Device.bSupportsHardwareAEC)
+        Config.bUseHardwareEchoCancellation = true;
+}
+
 void ULocalLLMMicrophoneComponent::SetInputSuppressed(const bool bSuppressed)
 {
     if (!Impl || Impl->bInputSuppressed == bSuppressed) return;
@@ -378,6 +385,9 @@ void ULocalLLMMicrophoneComponent::ProcessCapturedAudio()
         }
         if (Config.SegmentationMode == ELocalLLMMicrophoneSegmentationMode::ManualButton)
         {
+            // Run only on the game thread, after calibration/enrollment. Echo is not player input.
+            if (CaptureFilter.IsBound() && !CaptureFilter.Execute(Chunk.Samples, Chunk.SampleRate, Chunk.NumChannels))
+                FMemory::Memzero(Chunk.Samples.GetData(), Chunk.Samples.Num() * sizeof(float));
             if (Impl->ManualAudio.Samples.IsEmpty())
             {
                 Impl->ManualAudio.SampleRate = Chunk.SampleRate;

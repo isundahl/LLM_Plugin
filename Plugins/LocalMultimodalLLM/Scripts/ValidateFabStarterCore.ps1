@@ -38,13 +38,9 @@ foreach ($path in @(
     "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/decoder.int8.onnx",
     "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/joiner.int8.onnx",
     "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/tokens.txt",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/lm_flow.int8.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/lm_main.int8.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/encoder.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/decoder.int8.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/text_conditioner.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/vocab.json",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/token_scores.json",
+    "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/bpe.vocab",
+    "Models/PocketTTS/english_18m_refl_2026-10/model.safetensors",
+    "Models/PocketTTS/english_18m_refl_2026-10/tokenizer.model",
     "SHA256SUMS.txt"
 )) { Require-File $path }
 
@@ -94,8 +90,8 @@ foreach ($directory in $badDirectories) {
 }
 
 $badFiles = Get-ChildItem -LiteralPath $root -File -Recurse -Force | Where-Object {
-    $_.Extension -in @(".pdb", ".obj", ".pyc", ".pt", ".pth", ".safetensors", ".ps1", ".bat", ".cmd", ".py", ".exe") -or
-    (($_.Extension -in @(".gguf", ".onnx")) -and
+    $_.Extension -in @(".pdb", ".obj", ".pyc", ".pt", ".pth", ".ps1", ".bat", ".cmd", ".py", ".exe") -or
+    (($_.Extension -in @(".gguf", ".onnx", ".safetensors")) -and
         -not $_.FullName.StartsWith((Join-Path $root "Models") + [IO.Path]::DirectorySeparatorChar,
             [StringComparison]::OrdinalIgnoreCase))
 }

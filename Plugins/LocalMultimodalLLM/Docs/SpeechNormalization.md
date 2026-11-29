@@ -1,5 +1,10 @@
 # Speech vocabulary and transcript normalization
 
+For v0.5's implemented automatic lore collection and experimental native Parakeet
+biasing, see [Character Enrichment](CharacterEnrichment.md). The conceptual
+normalization/routing design below is not a promise that fuzzy addressee
+resolution, automatic address stripping or hotword biasing is enabled by default.
+
 Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
 
 General ASR accuracy does not solve rare in-world names. A small error such as `Mara` becoming `more a` can break addressee routing and then persist in conversation memory, where the LLM may treat the odd phrase as meaningful. Speech input therefore needs a normalization boundary before routing, history, relationship evidence, or tool parsing.
@@ -56,7 +61,12 @@ Do not automatically learn a new alias from one ASR mistake. A mistaken correcti
 
 Pass nearby canonical names and aliases as optional transcription hints. Each STT provider advertises whether it supports them.
 
-For sherpa-onnx transducers, hotwords require `modified_beam_search`; the current packaged Parakeet backend uses `greedy_search`, so hotwords are not active today. Keep greedy decoding as the shipped baseline. Enabling hotwords is an optional experimental provider configuration requiring modified beam search, active paths, hotword encoding/vocabulary, score tuning, and latency/accuracy/false-bias benchmarks. It is not a prerequisite for normalization and must not silently replace the default backend behavior. Hotwords improve probability but do not guarantee correctness.
+For sherpa-onnx transducers, hotwords require `modified_beam_search`. Published
+v0.3 uses greedy decoding. The v0.5 development default combines collection and
+native hints under **Automatic Lore Speech Biasing**, with a matching tokenizer
+and ordinary-transcription fallback when it is absent. This is not a prerequisite
+for authored post-transcription normalization. See [scope and qualification](CharacterEnrichment.md).
+Hotwords alter probabilities; they do not guarantee correct words.
 
 Whisper-family and future providers may expose a prompt, hotword, or contextual-token mechanism through the same provider-neutral hint structure. Providers without native bias simply run post-transcription normalization.
 

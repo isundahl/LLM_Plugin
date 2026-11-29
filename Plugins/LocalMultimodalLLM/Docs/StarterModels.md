@@ -11,6 +11,13 @@ published as an optional standalone **Starter Model Pack** for modular installs.
 
 ## Default stack
 
+The table below describes published v0.3. On the v0.5 development branch,
+Pocket 18.2M REFL replaces the January ONNX default. Its approved runtime files
+are `Models/PocketTTS/english_18m_refl_2026-10/model.safetensors` and
+`tokenizer.model` (about 107 MiB together), plus the embedded DLL and preserved
+model/runtime notices. Assemblers now select that pair, not both Pocket models.
+See [Pocket 18.2M](Pocket18M.md). Existing published archives are unchanged.
+
 | Role | Tested asset | Approximate size | Governing terms |
 | --- | --- | ---: | --- |
 | LLM | Gemma 4 E2B IT QAT, Unsloth `UD-Q4_K_XL` GGUF | 2.50 GB | Apache 2.0 |
@@ -27,8 +34,10 @@ nevertheless usable as a development feature through the existing Blueprint
 image node and llama.cpp/libmtmd when a project supplies a matching projector
 and custom manifest. The default Gemma manifest disables vision and native
 model audio so the easy Starter path carries no projector memory or download
-cost. MTP remains deferred until speculative decoding is implemented by the
-plug-in runtime; merely discovering that file provides no current acceleration.
+cost. On the v0.5 development branch, the matching Gemma 4 E2B assistant can
+enable target-verified MTP for dialogue and background director generation.
+It is not silently added to published archives. See [Gemma MTP](GemmaMtp.md)
+for discovery, fallback, native ABI and validation limitations.
 See [Development Vision](VisionDevelopment.md).
 
 ## Release modules
@@ -60,6 +69,7 @@ The CUDA figure is not a typo. The four measured files total 966,875,648 bytes
       decoder.int8.onnx
       joiner.int8.onnx
       tokens.txt
+      bpe.vocab  # v0.5 lore speech biasing; matching NVIDIA tokenizer vocabulary
     PocketTTS/
       sherpa-onnx-pocket-tts-int8-2026-01-26/
   ModelLicenses/

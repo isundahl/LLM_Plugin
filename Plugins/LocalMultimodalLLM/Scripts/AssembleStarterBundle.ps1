@@ -19,6 +19,8 @@ $destination = [IO.Path]::GetFullPath($OutputPath)
 if (Test-Path -LiteralPath $destination) {
     throw "Starter output already exists; choose a new empty path: $destination"
 }
+. (Join-Path $PSScriptRoot 'MaintainerStorage.ps1')
+Assert-MaintainerStorageBudget -Workspace $source -OutputPath $destination -RequiredAdditionalBytes 5GB
 New-Item -ItemType Directory -Path $destination | Out-Null
 
 foreach ($file in @("README.md", "LICENSE", "NOTICE", "SHA256SUMS.txt")) {
@@ -39,15 +41,9 @@ $files = @(
     "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/decoder.int8.onnx",
     "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/joiner.int8.onnx",
     "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/tokens.txt",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/lm_flow.int8.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/lm_main.int8.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/encoder.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/decoder.int8.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/text_conditioner.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/vocab.json",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/token_scores.json",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/LICENSE",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/README.md"
+    "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/bpe.vocab",
+    "Models/PocketTTS/english_18m_refl_2026-10/model.safetensors",
+    "Models/PocketTTS/english_18m_refl_2026-10/tokenizer.model"
 )
 foreach ($relative in $files) {
     $sourceFile = Join-Path $source $relative.Replace("/", [IO.Path]::DirectorySeparatorChar)

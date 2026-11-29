@@ -5,8 +5,62 @@
 
 #include "ILocalTextToSpeechBackend.h"
 #include "LocalLLMTextToSpeechComponent.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Speech/LocalLLMSpeechTextUtils.h"
 #include "UObject/Package.h"
+
+#if PLATFORM_WINDOWS && LOCAL_MULTIMODAL_LLM_WITH_EXTERNAL_PROCESS_TTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLocalLLMKittenNanoTest, "LocalMultimodalLLM.Speech.KittenNano",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FLocalLLMKittenNanoTest::RunTest(const FString&)
+{
+    if (!FParse::Param(FCommandLine::Get(), TEXT("LocalLLMRunKittenNano"))) return true;
+    auto Backend = FLocalTextToSpeechBackendRegistry::Create(TEXT("kitten-nano"));
+    if (!TestTrue(TEXT("Kitten Nano provider is registered"), Backend.IsValid())) return false;
+    FLocalLLMTextToSpeechConfig Config;
+    Config.Provider = TEXT("kitten-nano");
+    Config.ModelPath = TEXT("Saved/Benchmarks/Kitten2Tiny/nano");
+    Config.Threads = 4;
+    Config.VoiceId = TEXT("Eleanor");
+    Config.SpeakerReferencePath.Reset();
+    FString Error;
+    if (!Backend->Load(Config, Error)) { AddError(Error); return false; }
+    FLocalLLMTextToSpeechRequest Request;
+    Request.Text = TEXT("Take the spare lamp by the door.");
+    FLocalTextToSpeechResult Result;
+    for (const TCHAR* Voice : {TEXT("Eleanor"), TEXT("Vincent")})
+    {
+        Request.VoiceId = Voice;
+        int32 StreamedSamples = 0;
+        if (!Backend->Synthesize(Request, Result, Error, {}, [&](const FLocalLLMAudioChunk& Chunk)
+            { StreamedSamples += Chunk.Samples.Num(); }))
+        {
+            AddError(Error);
+            return false;
+        }
+        TestEqual(TEXT("Preset voice retains request identity"), Result.VoiceId, FString(Voice));
+        TestEqual(TEXT("Native sample rate"), Result.Audio.SampleRate, 24000);
+        TestTrue(TEXT("Nonempty mono PCM"), Result.Audio.IsValid() && Result.Audio.NumChannels == 1);
+        TestEqual(TEXT("Streamed and final sample counts agree"), StreamedSamples, Result.Audio.Samples.Num());
+    }
+    Request.VoiceId = TEXT("unknown-voice");
+    TestFalse(TEXT("Unknown voice rejected without fallback"), Backend->Synthesize(Request, Result, Error, {}, {}));
+    Request.VoiceId = TEXT("Eleanor");
+    Request.SpeakerReferencePath = TEXT("unused-reference.wav");
+    TestFalse(TEXT("Reference audio is not silently ignored"), Backend->Synthesize(Request, Result, Error, {}, {}));
+    Request.SpeakerReferencePath.Reset();
+    int32 CancelChecks = 0;
+    bool bPublishedCancelledPcm = false;
+    TestFalse(TEXT("Cancelled request fails without PCM"), Backend->Synthesize(Request, Result, Error,
+        [&]() { return ++CancelChecks >= 3; }, [&](const FLocalLLMAudioChunk&) { bPublishedCancelledPcm = true; }));
+    TestFalse(TEXT("No PCM callback on cancellation"), bPublishedCancelledPcm);
+    if (!Backend->Synthesize(Request, Result, Error, {}, {})) AddError(Error);
+    Backend->Unload();
+    return !HasAnyErrors();
+}
+#endif
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
     FLocalLLMTextToSpeechMockProviderTest,
@@ -18,6 +72,16 @@ bool FLocalLLMTextToSpeechMockProviderTest::RunTest(const FString&)
     const FLocalLLMTextToSpeechConfig DefaultConfig;
     TestEqual(TEXT("Default synthesis watchdog is finite"),
         DefaultConfig.SynthesisTimeoutSeconds, 30.0f);
+    TestEqual(TEXT("Default audio ceiling gives healthy segments more headroom"),
+        DefaultConfig.MaxGeneratedSeconds, 12.0f);
+    TestEqual(TEXT("Short Pocket clauses honor the full configured audio budget"),
+        LocalLLMSpeechTextUtils::SynthesisDurationBudget(TEXT("pocket-tts"), 12.0f, 12, 1.0f), 12.0);
+    TestEqual(TEXT("Explicit smaller Pocket limits are preserved"),
+        LocalLLMSpeechTextUtils::SynthesisDurationBudget(TEXT("pocket-tts"), 8.0f, 58, 1.0f), 8.0);
+    TestEqual(TEXT("Non-Pocket text-sensitive budgets are unchanged"),
+        LocalLLMSpeechTextUtils::SynthesisDurationBudget(TEXT("neutts-2e"), 12.0f, 12, 1.0f), 6.0);
+    TestEqual(TEXT("Pocket duration is still bounded at the supported maximum"),
+        LocalLLMSpeechTextUtils::SynthesisDurationBudget(TEXT("pocket-tts"), 100.0f, 12, 1.0f), 60.0);
     TestTrue(TEXT("Conversational loudness leveling is enabled by default"),
         DefaultConfig.bNormalizeOutputLoudness);
     TestEqual(TEXT("Default conversational loudness target remains bounded"),
@@ -119,6 +183,34 @@ bool FLocalLLMTextToSpeechMockProviderTest::RunTest(const FString&)
     }
 
     double BatchSeconds = 0.0;
+    const FString GroupRegression=TEXT("I will check the bridge structure now. It needs to be sound before we move the mail.");
+    for(int32 Limit:{64,96})
+    {
+        const auto Parts=LocalLLMSpeechTextUtils::SplitQueuedSpeech(GroupRegression,Limit,0.58f);
+        TestEqual(TEXT("Complete sentences precede balanced clause splitting"),Parts.Num(),2);
+        if(Parts.Num()==2)TestEqual(TEXT("First request has no dangling next-sentence prefix"),Parts[0],FString(TEXT("I will check the bridge structure now.")));
+        TestEqual(TEXT("Delivered text offsets remain reproducible"),FString::Join(Parts,TEXT(" ")),GroupRegression);
+    }
+    TestEqual(TEXT("Initials and titles are not artificial sentence boundaries"),
+        LocalLLMSpeechTextUtils::SplitQueuedSpeech(TEXT("Dr. Taro works for the U.S. Marshal."),96,0.58f).Num(),1);
+    const FString QuotedGroup = TEXT("\"Ada, starting with the westbound parcels makes sense given the quiet start to the day. Shall we check the labels before we begin sorting them?\"");
+    const auto QuotedParts = LocalLLMSpeechTextUtils::SplitQueuedSpeech(QuotedGroup, 96, 0.58f);
+    TestEqual(TEXT("Quoted group reply is split into whole sentences"), QuotedParts.Num(), 2);
+    TestEqual(TEXT("Synthesis preparation never changes original receipt text"), FString::Join(QuotedParts, TEXT(" ")), QuotedGroup);
+    TestEqual(TEXT("A closing quote is not a terminal punctuation cue"),
+        LocalLLMSpeechTextUtils::PreparePocketSynthesisText(TEXT("The labels are ready\"")), FString(TEXT("The labels are ready.")));
+    TestEqual(TEXT("Opening wrapper quote from a split reply is not synthesized"),
+        LocalLLMSpeechTextUtils::PreparePocketSynthesisText(TEXT("\"Ada, the mail is ready.")), FString(TEXT("Ada, the mail is ready.")));
+    TestEqual(TEXT("Curly wrapper quotes retain question prosody"),
+        LocalLLMSpeechTextUtils::PreparePocketSynthesisText(TEXT("\u201cShall we check the labels?\u201d")), FString(TEXT("Shall we check the labels?")));
+    TestEqual(TEXT("Internal quotes and apostrophes are preserved"),
+        LocalLLMSpeechTextUtils::PreparePocketSynthesisText(TEXT("Taro's note says \"ready\" now.")), FString(TEXT("Taro's note says \"ready\" now.")));
+    TestTrue(TEXT("Formatting-only input does not become spoken punctuation"),
+        LocalLLMSpeechTextUtils::PreparePocketSynthesisText(TEXT(" \"\u201d ")).IsEmpty());
+    TestTrue(TEXT("A ten-second waveform fits the new default"),
+        LocalLLMSpeechTextUtils::ValidateBatchDuration(240000, 24000, 1, DefaultConfig.MaxGeneratedSeconds, BatchSeconds));
+    TestFalse(TEXT("The new default still rejects audio beyond twelve seconds"),
+        LocalLLMSpeechTextUtils::ValidateBatchDuration(288480, 24000, 1, DefaultConfig.MaxGeneratedSeconds, BatchSeconds));
     TestTrue(TEXT("A completed batch inside its limit is accepted"),
         LocalLLMSpeechTextUtils::ValidateBatchDuration(192000, 24000, 1, 8.0, BatchSeconds));
     TestEqual(TEXT("Accepted batch duration is measured"), BatchSeconds, 8.0);

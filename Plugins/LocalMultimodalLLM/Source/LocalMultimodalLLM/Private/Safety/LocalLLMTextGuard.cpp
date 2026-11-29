@@ -8,7 +8,10 @@ const TArray<FString>& ControlTokens()
     static const TArray<FString> Values = {
         TEXT("<|system|>"), TEXT("<|assistant|>"), TEXT("<|user|>"),
         TEXT("<|im_start|>"), TEXT("<|im_end|>"), TEXT("[INST]"), TEXT("[/INST]"),
-        TEXT("<<SYS>>"), TEXT("<</SYS>>")
+        TEXT("<<SYS>>"), TEXT("<</SYS>>"),
+        TEXT("<|turn>"), TEXT("<turn|>"), TEXT("<|channel>"), TEXT("<channel|>"), TEXT("<|think|>"),
+        TEXT("<|tool_call>"), TEXT("<tool_call|>"), TEXT("<|tool_response>"), TEXT("<tool_response|>"),
+        TEXT("<role>"), TEXT("</role>"), TEXT("<|role_end|>")
     };
     return Values;
 }
@@ -115,7 +118,10 @@ FLocalLLMTextGuardResult LocalLLMTextGuard::InspectResponse(
     Result.Text = Text;
     if (Settings.Mode == ELocalLLMImmersionGuardMode::Off) return Result;
 
-    InspectPatterns(Result, ControlTokens(), TEXT("role_token_leak"), false);
+    // Delimiters intentionally abut role/channel names. Word-boundary checks
+    // are appropriate for prose patterns, not for structural control tokens.
+    for(const FString& Token:ControlTokens())
+        if(Result.Text.Contains(Token,ESearchCase::IgnoreCase)) RecordFirst(Result,TEXT("role_token_leak"),Token);
     InspectPatterns(Result, ImmersionPatterns(), TEXT("assistant_meta_language"), false);
     InspectPatterns(Result, Settings.AdditionalBreakingPatterns, TEXT("project_pattern"), false);
 
@@ -181,7 +187,8 @@ int32 LocalLLMTextGuard::FindResponseBoundary(const FString& Text, const int32 S
     static const TArray<FString> StructuralMarkers = {
         TEXT("[PLAYER DIALOGUE]"), TEXT("[END PLAYER DIALOGUE]"),
         TEXT("<|system|>"), TEXT("<|assistant|>"), TEXT("<|user|>"),
-        TEXT("<|im_start|>"), TEXT("<start_of_turn>")
+        TEXT("<|im_start|>"), TEXT("<start_of_turn>"), TEXT("<|turn>"), TEXT("<turn|>"),
+        TEXT("<|channel>"), TEXT("<channel|>"), TEXT("<role>"), TEXT("<|role_end|>")
     };
     for (const FString& Marker : StructuralMarkers)
         Consider(Text.Find(Marker, ESearchCase::IgnoreCase, ESearchDir::FromStart, SearchStart));

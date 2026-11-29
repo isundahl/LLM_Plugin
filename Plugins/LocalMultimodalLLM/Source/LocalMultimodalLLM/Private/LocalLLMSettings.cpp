@@ -25,7 +25,7 @@ ULocalLLMSettings::ULocalLLMSettings()
 
     TextToSpeech.Provider = TEXT("pocket-tts");
     TextToSpeech.ModelPath =
-        TEXT("Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26");
+        TEXT("Models/PocketTTS/english_18m_refl_2026-10");
     TextToSpeech.VoiceId = TEXT("pocket-caro-davy");
     TextToSpeech.SpeakerReferencePath =
         TEXT("Plugin:/Content/LocalMultimodalLLM/Voices/pocket-caro-davy.wav");

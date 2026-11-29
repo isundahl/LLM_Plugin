@@ -51,6 +51,27 @@ public:
     UPROPERTY(Config, EditAnywhere, Category = "Audio")
     FLocalLLMSpeechToTextConfig SpeechToText;
 
+    /** Collect a conservative, session-scoped lore/name shortlist and apply native Parakeet hotword biasing. Missing tokenizer falls back to ordinary transcription. Never rewrites transcripts. */
+    UPROPERTY(Config, EditAnywhere, Category = "Audio", meta = (DisplayName = "Automatic Lore Speech Biasing"))
+    bool bAutomaticLoreVocabulary = true;
+
+    FLocalLLMSpeechToTextConfig GetEffectiveSpeechToText() const
+    {
+        auto Result = SpeechToText;
+        // One user-facing switch controls both collection and decoding. Ignore an
+        // old serialized experimental flag in the project settings struct.
+        Result.bUseVocabularyHints = bAutomaticLoreVocabulary;
+        return Result;
+    }
+
+    /** Keep a bounded private memory of admitted, actually delivered personal details. No invented details, profile-asset writes or automatic SaveGame. Restart after changing. */
+    UPROPERTY(Config, EditAnywhere, Category = "Conversation")
+    bool bConservativeMemoryRetention = true;
+
+    /** Experimental, nondeterministic dialogue suggestions. Script required actions and story beats in Unreal. Separate from memory retention. Restart after changing. */
+    UPROPERTY(Config, EditAnywhere, Category = "Conversation", AdvancedDisplay)
+    bool bBackgroundCharacterEnrichment = false;
+
     /** Optional provider-neutral speech synthesis defaults. Components may override this configuration per actor. */
     UPROPERTY(Config, EditAnywhere, Category = "Audio")
     FLocalLLMTextToSpeechConfig TextToSpeech;

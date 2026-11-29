@@ -118,7 +118,7 @@ UMetaHumanPocketAudioBridgeComponent::UMetaHumanPocketAudioBridgeComponent()
     PrimaryComponentTick.bCanEverTick = false;
     TextToSpeechConfig.Provider = TEXT("pocket-tts");
     TextToSpeechConfig.ModelPath =
-        TEXT("Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26");
+        TEXT("Models/PocketTTS/english_18m_refl_2026-10");
     TextToSpeechConfig.SpeakerReferencePath =
         TEXT("Plugin:/Content/LocalMultimodalLLM/Voices/pocket-caro-davy.wav");
     TextToSpeechConfig.VoiceId = TEXT("pocket-caro-davy");
@@ -489,11 +489,12 @@ void UMetaHumanPocketAudioBridgeComponent::HandleTextToSpeechEvent(const FLocalL
         {
             if (bPlaybackReleased)
             {
-                TextToSpeechComponent->PlayAudioChunk(Event.Audio);
+                TextToSpeechComponent->PlayAudioChunkForRequest(Event.Audio, Event.RequestId);
             }
             else
             {
                 PendingPlaybackChunks.Add(Event.Audio);
+                PendingPlaybackRequestIds.Add(Event.RequestId);
                 PendingPlaybackSeconds += static_cast<double>(Event.Audio.Samples.Num()) /
                     (Event.Audio.SampleRate * FMath::Max(1, Event.Audio.NumChannels));
                 // Queued duration is not processed duration. NeuTTS can publish 500 ms of
@@ -538,10 +539,18 @@ void UMetaHumanPocketAudioBridgeComponent::HandleTextToSpeechEvent(const FLocalL
     else if (Event.Type == ELocalLLMEventType::TextToSpeechCancelled ||
         Event.Type == ELocalLLMEventType::Error)
     {
-        UE_LOG(LogMetaHumanPocketBridge, Warning,
+        const FString Message = FString::Printf(
             TEXT("TTS %s for %s: %s (face_chunks=%d pending_playback_chunks=%d)"),
             Event.Type == ELocalLLMEventType::Error ? TEXT("error") : TEXT("cancelled"),
             *CharacterId.ToString(), *Event.Text, FaceChunkCount, PendingPlaybackChunks.Num());
+        if (Event.Type == ELocalLLMEventType::Error)
+        {
+            UE_LOG(LogMetaHumanPocketBridge, Warning, TEXT("%s"), *Message);
+        }
+        else
+        {
+            UE_LOG(LogMetaHumanPocketBridge, Display, TEXT("%s"), *Message);
+        }
         // Do not continue a later sentence after a failed segment. Audible playback is
         // already flushed by the TTS component; discard queued face PCM as well so the
         // MetaHuman cannot silently mime audio that will never be heard.
@@ -568,8 +577,9 @@ void UMetaHumanPocketAudioBridgeComponent::ReleaseDelayedPlayback()
     int32 AcceptedChunks = 0;
     if (IsValid(TextToSpeechComponent))
     {
-        for (FLocalLLMAudioChunk& Chunk : PendingPlaybackChunks)
-            AcceptedChunks += TextToSpeechComponent->PlayAudioChunk(MoveTemp(Chunk)) ? 1 : 0;
+        for (int32 Index = 0; Index < PendingPlaybackChunks.Num(); ++Index)
+            AcceptedChunks += TextToSpeechComponent->PlayAudioChunkForRequest(
+                MoveTemp(PendingPlaybackChunks[Index]), PendingPlaybackRequestIds[Index]) ? 1 : 0;
     }
     UE_LOG(LogMetaHumanPocketBridge, Display,
         TEXT("Released %d/%d playback chunks for %s after %.0f ms (%d ms audible delay requested)"),
@@ -577,6 +587,7 @@ void UMetaHumanPocketAudioBridgeComponent::ReleaseDelayedPlayback()
         FirstFaceChunkAt > 0.0 ? (FPlatformTime::Seconds() - FirstFaceChunkAt) * 1000.0 : 0.0,
         AudiblePlaybackDelayMilliseconds);
     PendingPlaybackChunks.Reset();
+    PendingPlaybackRequestIds.Reset();
     PendingPlaybackSeconds = 0.0;
 }
 
@@ -639,6 +650,7 @@ void UMetaHumanPocketAudioBridgeComponent::ResetSpeechTelemetry(const bool bRese
     {
         if (GetWorld()) GetWorld()->GetTimerManager().ClearTimer(PlaybackDelayTimer);
         PendingPlaybackChunks.Reset();
+        PendingPlaybackRequestIds.Reset();
         PendingPlaybackSeconds = 0.0;
         bPlaybackReleased = false;
     }

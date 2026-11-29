@@ -20,6 +20,24 @@ $destination = [IO.Path]::GetFullPath($OutputPath)
 if (Test-Path -LiteralPath $destination) {
     throw "Release output already exists; choose a new empty path: $destination"
 }
+. (Join-Path $PSScriptRoot 'MaintainerStorage.ps1')
+$workspace = [IO.Path]::GetFullPath((Join-Path $source '../..'))
+$cudaNames = @('ggml-cuda.dll', 'cudart64_12.dll', 'cublas64_12.dll', 'cublasLt64_12.dll')
+# Enumerate the lean payload first. In particular, do not copy the ~1 GiB CUDA
+# set into a Core/Fab stage only to delete it afterward.
+$payload = @(foreach ($directory in @('Config', 'Content', 'Docs', 'Examples', 'Resources', 'Scripts', 'Source')) {
+    Get-ChildItem -LiteralPath (Join-Path $source $directory) -File -Recurse | Where-Object {
+        $relative = $_.FullName.Substring($source.Length + 1).Replace('\', '/')
+        $relative -notlike 'Source/LocalMultimodalLLM/Private/Tests/*' -and
+        -not ($Profile -eq 'Fab' -and ($relative -like 'Source/ThirdParty/PocketTts/DependencyLicenses/*' -or
+            $relative -eq 'Source/ThirdParty/PocketTts/UPSTREAM_LICENSE' -or
+            $relative -eq 'Source/ThirdParty/PocketTts/DEPENDENCY_NOTICES.md')) -and
+        -not ($Profile -in @('Core', 'Fab') -and
+            $relative -like 'Source/ThirdParty/LlamaCpp/Bin/Win64/*' -and $_.Name -in $cudaNames)
+    }
+})
+$payloadBytes = ($payload | Measure-Object Length -Sum).Sum
+Assert-MaintainerStorageBudget -Workspace $workspace -OutputPath $destination -RequiredAdditionalBytes ([int64]$payloadBytes + 1MB)
 
 New-Item -ItemType Directory -Path $destination | Out-Null
 
@@ -30,26 +48,10 @@ foreach ($file in @(
     Copy-Item -LiteralPath (Join-Path $source $file) -Destination (Join-Path $destination $file)
 }
 
-foreach ($directory in @("Config", "Content", "Docs", "Examples", "Resources", "Scripts", "Source")) {
-    Copy-Item -LiteralPath (Join-Path $source $directory) -Destination $destination -Recurse
-}
-
-# Automation tests are maintainer-only. Excluding them keeps the customer
-# source package lean and prevents Unreal's generated Intermediate filenames
-# from exceeding Windows path limits on deeply nested reviewer machines.
-$testSources = Join-Path $destination "Source/LocalMultimodalLLM/Private/Tests"
-if (Test-Path -LiteralPath $testSources -PathType Container) {
-    Remove-Item -LiteralPath $testSources -Recurse -Force
-}
-
-if ($Profile -in @("Core", "Fab")) {
-    $llamaRuntime = Join-Path $destination "Source/ThirdParty/LlamaCpp/Bin/Win64"
-    foreach ($cudaFile in @("ggml-cuda.dll", "cudart64_12.dll", "cublas64_12.dll", "cublasLt64_12.dll")) {
-        $candidate = Join-Path $llamaRuntime $cudaFile
-        if (Test-Path -LiteralPath $candidate -PathType Leaf) {
-            Remove-Item -LiteralPath $candidate -Force
-        }
-    }
+foreach ($file in $payload) {
+    $target = Join-Path $destination $file.FullName.Substring($source.Length + 1)
+    New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
+    Copy-Item -LiteralPath $file.FullName -Destination $target
 }
 
 # Fab requires the license selected on the listing to be authoritative and does
@@ -83,7 +85,9 @@ if ($Profile -eq "Fab") {
         "Source/LocalMultimodalLLM/Private/Speech/ChatterboxTurboTextToSpeechBackend.cpp",
         "Source/LocalMultimodalLLM/Private/Speech/ChatterboxTurboTextToSpeechBackend.h",
         "Source/LocalMultimodalLLM/Private/Speech/NeuTTS2ETextToSpeechBackend.cpp",
-        "Source/LocalMultimodalLLM/Private/Speech/NeuTTS2ETextToSpeechBackend.h"
+        "Source/LocalMultimodalLLM/Private/Speech/NeuTTS2ETextToSpeechBackend.h",
+        "Source/LocalMultimodalLLM/Private/Speech/KittenNanoTextToSpeechBackend.cpp",
+        "Source/LocalMultimodalLLM/Private/Speech/KittenNanoTextToSpeechBackend.h"
     )) {
         $candidate = Join-Path $destination $relative
         if (Test-Path -LiteralPath $candidate -PathType Leaf) {

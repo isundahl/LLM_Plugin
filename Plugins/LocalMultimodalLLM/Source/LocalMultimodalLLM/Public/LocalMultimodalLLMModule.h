@@ -21,6 +21,7 @@ private:
 #if LOCAL_MULTIMODAL_LLM_WITH_EXTERNAL_PROCESS_TTS
     bool bChatterboxTtsProviderRegistered = false;
     bool bNeuTts2EProviderRegistered = false;
+    bool bKittenNanoProviderRegistered = false;
 #endif
 };
 

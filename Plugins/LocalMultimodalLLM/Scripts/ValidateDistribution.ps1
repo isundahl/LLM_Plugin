@@ -27,6 +27,9 @@ foreach ($path in @(
     "llms.txt",
     "Config/FilterPlugin.ini",
     "Resources/Icon128.png",
+    "Source/ThirdParty/PocketTts/Bin/Win64/local_pocket_tts.dll",
+    "Source/ThirdParty/PocketTts/Include/local_pocket.h",
+    "Source/ThirdParty/PocketTts/VERSION.json",
     "Source/ThirdParty/LlamaCpp/Lib/Win64/llama.lib",
     "Source/ThirdParty/LlamaCpp/Lib/Win64/mtmd.lib",
     "Source/ThirdParty/LlamaCpp/Lib/Win64/ggml.lib",
@@ -43,6 +46,8 @@ foreach ($path in @(
 if ($Profile -ne "Fab") {
     foreach ($path in @(
         "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md",
+        "Source/ThirdParty/PocketTts/UPSTREAM_LICENSE",
+        "Source/ThirdParty/PocketTts/DEPENDENCY_NOTICES.md",
         "Source/ThirdParty/SherpaOnnx/ONNXRUNTIME-LICENSE",
         "Source/ThirdParty/LlamaCpp/LICENSE",
         "Source/ThirdParty/SherpaOnnx/LICENSE"

@@ -10,9 +10,11 @@
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
 #include "Speech/SherpaOnnxSpeechToTextBackend.h"
+#include "Speech/PocketNativeTextToSpeechBackend.h"
 #if LOCAL_MULTIMODAL_LLM_WITH_EXTERNAL_PROCESS_TTS
 #include "Speech/ChatterboxTurboTextToSpeechBackend.h"
 #include "Speech/NeuTTS2ETextToSpeechBackend.h"
+#include "Speech/KittenNanoTextToSpeechBackend.h"
 #endif
 
 DEFINE_LOG_CATEGORY(LogLocalMultimodalLLM);
@@ -201,7 +203,7 @@ void FLocalMultimodalLLMModule::StartupModule()
     bSherpaSpeakerProviderRegistered = FLocalSpeakerEmbeddingBackendRegistry::Register(TEXT("sherpa-onnx"),
         []() { return CreateSherpaOnnxSpeakerEmbeddingBackend(); });
     bPocketTtsProviderRegistered = FLocalTextToSpeechBackendRegistry::Register(TEXT("pocket-tts"),
-        []() { return CreateSherpaOnnxPocketTextToSpeechBackend(); });
+        []() { return CreatePocketTextToSpeechBackend(); });
 #endif
 
 #if PLATFORM_WINDOWS && !UE_BUILD_SHIPPING && LOCAL_MULTIMODAL_LLM_WITH_EXTERNAL_PROCESS_TTS
@@ -209,6 +211,8 @@ void FLocalMultimodalLLMModule::StartupModule()
         []() { return CreateChatterboxTurboTextToSpeechBackend(); });
     bNeuTts2EProviderRegistered = FLocalTextToSpeechBackendRegistry::Register(TEXT("neutts-2e"),
         []() { return CreateNeuTTS2ETextToSpeechBackend(); });
+    bKittenNanoProviderRegistered = FLocalTextToSpeechBackendRegistry::Register(TEXT("kitten-nano"),
+        []() { return CreateKittenNanoTextToSpeechBackend(); });
 #endif
 
     UE_LOG(LogLocalMultimodalLLM, Log, TEXT("LocalMultimodalLLM module started"));
@@ -241,6 +245,11 @@ void FLocalMultimodalLLMModule::ShutdownModule()
     {
         FLocalTextToSpeechBackendRegistry::Unregister(TEXT("neutts-2e"));
         bNeuTts2EProviderRegistered = false;
+    }
+    if (bKittenNanoProviderRegistered)
+    {
+        FLocalTextToSpeechBackendRegistry::Unregister(TEXT("kitten-nano"));
+        bKittenNanoProviderRegistered = false;
     }
 #endif
 #if !UE_BUILD_SHIPPING

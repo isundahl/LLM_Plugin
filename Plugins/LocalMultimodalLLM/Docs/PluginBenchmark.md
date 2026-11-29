@@ -18,9 +18,10 @@ Coverage includes:
 - character identity, backstory, shared-world context, and session isolation;
 - two multi-turn memory probes with exact nonce facts;
 - `MoveToTarget` and `PlayGesture` validated tool calls plus authoritative-result continuation;
-- rejection of wrong tool names, wrong arguments, malformed JSON, missing history, empty output, and cross-character fact leakage.
+- automated checks for tool names, tool arguments, structured evaluator results, and nonempty output;
+- manual review for dialogue continuity, character isolation, relationship, and style.
 
-Hard failures affect the Unreal automation result. Relationship and speaking-style phrases are soft signals because valid free-form wording can use unexpected synonyms. Every response, tool request, evaluator result, hard score, and soft-signal score is written to the Automation log.
+The Unreal automation result covers mechanics only. The Automation log records each response and any scenario review guidance, to be judged manually for meaning. Do not score free-form dialogue with keyword lists, substrings, regex, or an exact answer template. Explicitly formatted outputs such as tool calls and evaluator structures can still be validated mechanically.
 
 Run the benchmark from Unreal's Automation window:
 
@@ -34,11 +35,17 @@ Or from a developer command prompt:
 UnrealEditor-Cmd.exe YourProject.uproject -ExecCmds="Automation RunTests LocalMultimodalLLM.Benchmark.PluginV1;Quit" -TestExit="Automation Test Queue Empty" -unattended -nullrhi
 ```
 
-Edit or copy `plugin-benchmark-v1.json` to evolve the personal benchmark. Character definitions are shared by scenarios, while each scenario selects ratings, prompts, hard required/forbidden markers, soft signals, optional evaluation, and optional expected tool output. Keep an unchanged version when comparing models or prompt revisions so results remain meaningful.
+Edit or copy `plugin-benchmark-v1.json` to evolve the personal benchmark. Character definitions are shared by scenarios, while each scenario selects ratings, prompts, optional evaluation, and optional expected tool output. Use a turn's `Review` field for semantic grading guidance. Keep an unchanged version when comparing models or prompt revisions so results remain meaningful.
 
 This is an editor/development benchmark distributed with the plugin and excluded from Shipping targets.
 
 ## Relationship evaluator sensitivity check
+
+The opt-in [three-character Gemma experiment](ThreeWayGemmaExperiment.md)
+compares context order/cache reuse and character consistency in offline 12-turn
+runs. It also exercises hearing/interruption boundaries and advisory director
+decisions without changing the live router. Raw benchmark artifacts remain in
+`Saved`, not distributable content.
 
 `LocalMultimodalLLM.Native.RelationshipEvaluatorSensitivity` is a smaller development-only validator for personality-sensitive scoring. It loads the configured model once and checks five deliberately controlled cases:
 

@@ -176,6 +176,7 @@ private:
     bool bBoundToTextToSpeech = false;
     bool bPlaybackReleased = false;
     TArray<FLocalLLMAudioChunk> PendingPlaybackChunks;
+    TArray<FGuid> PendingPlaybackRequestIds;
     double PendingPlaybackSeconds = 0.0;
     FTimerHandle PlaybackDelayTimer;
     FTimerHandle PlaybackCompletionTimer;

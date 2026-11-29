@@ -1,0 +1,20 @@
+{
+  "upstream": "https://github.com/kyutai-labs/pocket-tts",
+  "tag": "v4.0.1",
+  "source_hashes": {
+    "rust/src/audio.rs": "22cb27da0f0b816ee0e868e2427099505dccf4d48c848e8c9e6011d3093dafb0",
+    "rust/src/config.rs": "9b952e0336565032ebee6ad6d59ca725b2931fe575e34ac5c1c551644ed3534a",
+    "rust/src/defaults.rs": "d049465d04e32f02f0c1043f0c1f93a663beace96abe855e31004c3067245667",
+    "rust/src/model.rs": "13744add16efe18dddcc550876a895e4ab95d1f7ebcfe9287a5192c1b0e11a88",
+    "rust/src/rng.rs": "93795585b2f2fe06db706b3eae181798f7aca29917deeaa3fdb54dae2909f6a3",
+    "rust/src/text.rs": "dbdbb2d070b280109b0ea45c0b39ef8b90d66df3f387e71ab40db940a1ab0172",
+    "rust/src/tokenizer.rs": "6a773be3cdd1a1b25e2de728d844f662dfbc1975767fe59b094c6a5bcbef5103",
+    "rust/src/weights.rs": "65d1488fd4b2cccccd5a52a7bca6a079145d999594e50542b96d20e5b1833aff",
+    "pocket_tts/config/english_18m_refl_2026-10.yaml": "c5d424409e3a2a962a27ee20e8655854f0ab3dc15640288e8e86c9e9fee43b01"
+  },
+  "ptts_revision": "7efa26973f81bba42cf2ace8da2c1eb9b605d54d",
+  "runtime": "embedded INT8 Q80F32 / english_18m_refl_2026-10",
+  "dll_sha256": "fa7ddaced1865245046f2e84b461b6d4246a4d36c0b453127148a7cf35b59133",
+  "offline_only": true,
+  "abi": 1
+}

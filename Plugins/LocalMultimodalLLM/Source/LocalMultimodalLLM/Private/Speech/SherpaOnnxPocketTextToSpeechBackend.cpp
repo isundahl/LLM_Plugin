@@ -1,6 +1,7 @@
 // Copyright 2026 Ian Sundahl, Volley Studios. SPDX-License-Identifier: Apache-2.0
 #include "Speech/SherpaOnnxSpeechToTextBackend.h"
 #include "ILocalTextToSpeechBackend.h"
+#include "Speech/LocalLLMSpeechTextUtils.h"
 #include "LocalMultimodalLLMModule.h"
 
 #if LOCAL_MULTIMODAL_LLM_WITH_SHERPA
@@ -103,6 +104,8 @@ struct FPocketStreamingContext
     int32 ChunkSamples = 0;
     int32 SequenceNumber = 0;
     int32 ReceivedSamples = 0;
+    int32 MaximumSamples = MAX_int32;
+    bool bDurationLimitReached = false;
     int32 EdgeFadeMilliseconds = 8;
     bool bEmitNativeChunks = true;
 
@@ -117,8 +120,8 @@ struct FPocketStreamingContext
         // Retain one chunk during generation so the true final chunk can receive a fade-out
         // before playback. This costs one chunk of latency (20 ms in the demo) and prevents
         // Pocket boundary transients from becoming audible clicks or short "tsch" artifacts.
-        while ((!bFlush && PendingSamples.Num() >= ChunkSamples * 2) ||
-            (bFlush && !PendingSamples.IsEmpty()))
+        while (!IsCancellationRequested() && ((!bFlush && PendingSamples.Num() >= ChunkSamples * 2) ||
+            (bFlush && !PendingSamples.IsEmpty())))
         {
             const int32 Count = bFlush ? FMath::Min(ChunkSamples, PendingSamples.Num()) : ChunkSamples;
             const bool bFirstChunk = SequenceNumber == 0;
@@ -142,6 +145,11 @@ int32 PocketProgressCallback(const float* Samples, const int32 NumSamples, float
     if (!Context || Context->IsCancellationRequested()) return 0;
     if (Samples && NumSamples > 0)
     {
+        if(NumSamples>Context->MaximumSamples-Context->ReceivedSamples)
+        {
+            Context->bDurationLimitReached=true;
+            return 0;
+        }
         Context->ReceivedSamples += NumSamples;
         if (Context->bEmitNativeChunks)
         {
@@ -351,8 +359,7 @@ public:
             OutError = TEXT("Pocket TTS is not loaded");
             return false;
         }
-        FString Text = Request.Text;
-        Text.TrimStartAndEndInline();
+        const FString Text = LocalLLMSpeechTextUtils::PreparePocketSynthesisText(Request.Text);
         if (Text.IsEmpty())
         {
             OutError = TEXT("Text-to-speech input is empty");
@@ -396,7 +403,11 @@ public:
             : std::string(TCHAR_TO_UTF8(*FString::Printf(TEXT("{\"max_reference_audio_len\":%.3f,\"seed\":%d}"), MaxReferenceSeconds, Seed)));
 
         SherpaOnnxGenerationConfig Generation{};
-        Generation.silence_scale = 0.2f;
+        // sherpa v1.13.2 applies ScaleSilence only to the final waveform,
+        // AFTER native callbacks. Compressing it here makes final PCM shorter
+        // than the already-played/face PCM and invalidates receipt clocks.
+        // Preserve one timeline; inter-segment pacing belongs to the component.
+        Generation.silence_scale = 1.0f;
         Generation.speed = FMath::Clamp(Request.SpeakingRate, 0.25f, 4.0f);
         Generation.sid = 0;
         Generation.reference_audio = ReferenceVoice->Samples.GetData();
@@ -410,6 +421,7 @@ public:
         Streaming.IsCancelled = &IsCancelled;
         Streaming.OnChunk = &OnChunk;
         Streaming.SampleRate = Runtime->NativeSampleRate;
+        Streaming.MaximumSamples=FMath::FloorToInt(Runtime->NativeSampleRate*FMath::Clamp(Config.MaxGeneratedSeconds,1.0f,60.0f));
         Streaming.ChunkSamples = FMath::Max(1,
             Runtime->NativeSampleRate * FMath::Max(20, Config.ChunkMilliseconds) / 1000);
         Streaming.EdgeFadeMilliseconds = 8;
@@ -417,6 +429,13 @@ public:
 
         const SherpaOnnxGeneratedAudio* Audio = SherpaOnnxOfflineTtsGenerateWithConfig(
             Runtime->Tts, TextUtf8.c_str(), &Generation, PocketProgressCallback, &Streaming);
+        if(Streaming.bDurationLimitReached||(Audio&&Audio->sample_rate>0&&
+            static_cast<double>(Audio->n)/Audio->sample_rate>FMath::Clamp(Config.MaxGeneratedSeconds,1.0f,60.0f)))
+        {
+            if(Audio)SherpaOnnxDestroyOfflineTtsGeneratedAudio(Audio);
+            OutError=FString::Printf(TEXT("Pocket speech exceeded its %.2f second audio safety budget"),Config.MaxGeneratedSeconds);
+            return false;
+        }
         if (IsCancelled && IsCancelled())
         {
             if (Audio) SherpaOnnxDestroyOfflineTtsGeneratedAudio(Audio);

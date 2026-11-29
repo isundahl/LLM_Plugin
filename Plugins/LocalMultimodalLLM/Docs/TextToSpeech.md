@@ -4,12 +4,53 @@ Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
 
 Text-to-speech is exposed through `ULocalLLMTextToSpeechComponent`. The component owns synthesis lifecycle, background execution, cancellation, Blueprint events, and an optional actor-attached playback route; a registered provider owns model loading and PCM generation.
 
-The native `pocket-tts` provider uses the same packaged CPU-only sherpa-onnx
-runtime as speech recognition. The optional `neutts-2e` CPU and
+The v0.5 native `pocket-tts` default uses the embedded CPU-only Pocket 18.2M
+REFL runtime. An explicit January ONNX model path selects the legacy sherpa
+adapter used in published v0.3. No Python or server is required by either native
+path. See [Pocket 18.2M](Pocket18M.md). The optional `neutts-2e` CPU and
 `chatterbox-turbo` CUDA development providers use persistent Python sidecars.
 The built-in `mock` provider emits a quiet sine wave so development builds and
 automation tests can validate the asynchronous path without loading a model.
 Mock, NeuTTS-2E, and Chatterbox are not registered in Shipping builds.
+
+### Kitten Nano development preview (Win64)
+
+The opt-in `kitten-nano` provider uses the official Kitten TTS 2 Nano INT8
+English model through a shared local Python worker. Pocket stays the default
+and still handles reference-WAV voices. Nano accepts English preset IDs such
+as `Eleanor` and `Vincent`, not Pocket IDs or reference WAVs. Unknown
+presets fail instead of switching to another voice. Nano does not ship with
+the Starter package and is not registered in Shipping.
+
+In this development workspace, select `kitten-nano` in the TTS config (or a
+character's attached speech component), set `ModelPath` to
+`Saved/Benchmarks/Kitten2Tiny/nano`, `Language` to `en`, `Threads` to 4,
+and keep GPU off and native 24 kHz output. Use an English preset as the
+component's default and character sheet's voice. Clear any reference WAV
+override. The worker uses `Scripts/KittenNanoWorker.py` and the local
+`Saved/NeuTTSBenchmark/venv/Scripts/python.exe`. The model directory needs the
+English INT8 ONNX graph, `config.json`, `vocab.json`, `voices_en.npz`, and
+English `g2p/` assets; its parent holds the benchmark's `kitten-sdk` and
+`frontend-deps` directories (KittenML 0.9.8, ONNX Runtime CPU, Misaki, spaCy,
+and `en_core_web_sm`). Models and dependencies must already be local; no
+downloads or service calls occur during gameplay. Active Nano components share
+one model path and thread count. Test with
+`LocalMultimodalLLM.Speech.KittenNano` and `-LocalLLMRunKittenNano`.
+
+### First-sentence synthesis overlap
+
+Enable **Prefetch First Approved Sentence** on the router to try an optional
+latency optimization for both Pocket and Nano. In tool-free, presentation-aware
+dialogue using strict validated sentence streaming, the first guarded sentence
+can synthesize privately while the LLM finishes the draft. A warm, idle
+component is required. Player-floor backups and held group lookahead retain
+their existing scheduling. No audio or lip-sync event is published before the
+final draft and normal playback checks. The final first segment, session,
+character, and resolved voice must match before the buffered PCM is reused;
+otherwise the ordinary path runs. Cancellation drops the private result.
+This does not start playback before draft completion or change what gets
+committed to conversation history. Leave the option off to retain the previous
+behavior.
 
 ## Blueprint flow
 
@@ -35,9 +76,26 @@ For batch providers that become unreliable on long sentences, set
 text at the natural punctuation or conjunction nearest
 `PreferredQueuedSplitFraction` (default `0.58`) and preserves order, request
 routing, voice, language, and speaking rate. Zero leaves provider behavior
-unchanged. The current NeuTTS-2E and Pocket showcase configurations use a
-100-character limit; projects can leave Pocket unsplit when its selected voice
-is stable on longer sentences.
+unchanged. The core default limit is 96 characters; some older showcase profiles
+use 100. On v0.5, sentence boundaries take precedence over balanced splitting,
+even below the character limit. This avoids sending one complete sentence plus
+half the next to Pocket. A synthesis-only end cue terminates unfinished Pocket
+clauses without altering subtitles or receipt offsets. Edge dialogue quotation
+marks are removed only from the synthesized copy; a quote alone is not an end
+cue. The default `MaxGeneratedSeconds` is now **12 seconds per segment**, up
+from eight. Pocket's component and native provider honor the same configured
+ceiling, including direct calls with no streaming callback; a character-count
+estimate does not silently shorten Pocket's budget. It is separate from the
+30-second wall-clock synthesis watchdog. Explicit existing overrides (including
+eight seconds) remain in force: reset that property to default or set it to 12
+on an older project/bridge configuration. Do not disable safety to hide
+autoregressive tail drift. Shorter clauses can change prosody, so listen-test
+your voices as well as checking that generation completed.
+
+A genuine synthesis failure still cancels the group rather than marking an
+unheard tail as delivered or blindly replaying partially heard speech. The
+larger budget gives normal pauses/slower delivery room; it does not guarantee
+that arbitrary Pocket text will never drift or hit the guard.
 
 The event stream uses the same `RequestId`, `SessionId`, and `CharacterId` throughout a synthesis request, so a shared listener can route audio to the correct embodied character. Only one provider request runs on a component at a time. `Queue Speech` supplies a built-in per-component sentence queue. One component can serialize many character voices; use lightweight per-character components when independently positioned speakers need their own actor-attached playback routes. Compatible components share provider model state rather than duplicating it.
 
@@ -99,7 +157,11 @@ Keep a native runtime in its own optional Unreal module. That module should own 
 
 ## Pocket TTS provider
 
-`pocket-tts` is the first production adapter, registered as `pocket-tts`. The downloaded development model is located at `Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26`. Map the generic fields as follows:
+`pocket-tts` remains the stable provider ID. The v0.5 development default is
+`Models/PocketTTS/english_18m_refl_2026-10`, containing `model.safetensors` and
+`tokenizer.model`. The model uses INT8 inference through the bundled native DLL;
+its source safetensors are not an INT8 ONNX export. The following legacy path
+remains available explicitly: `Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26`.
 
 | Plugin field | Pocket adapter meaning |
 | --- | --- |
@@ -110,11 +172,19 @@ Keep a native runtime in its own optional Unreal module. That module should own 
 | `Language` | Must be English (`en`) for the included model |
 | `ChunkMilliseconds` | Target size of emitted PCM chunks |
 | `bUseGpu` | Must remain `false`; the packaged runtime is CPU-only |
-| `QualitySteps` | Flow-matching quality/speed tradeoff; start with `2` |
+| `QualitySteps` | Legacy ONNX flow-matching control; REFL uses its fixed one-step drifting head |
 | `Seed` | Deterministic synthesis seed; use a negative value for provider randomness |
 | `MaxReferenceSeconds` | Maximum duration consumed from the reference WAV; defaults to `10` |
 
-The adapter shares one heavyweight sherpa-onnx engine across all compatible
+The 18.2M adapter shares one heavyweight native model across compatible
+components, serializes requests, and caches up to 16 conditioned reference
+voices. Silent prewarm prepares only the voice state. PCM remains on one
+sample-identical stream/final-buffer timeline for playback and facial animation.
+No network calls or subprocesses occur. Explicit output-rate or speaking-rate
+overrides use final-buffer resampling; speaking-rate changes also alter pitch.
+Keep native 24k output and 1x rate for incremental streaming.
+
+The legacy adapter shares one heavyweight sherpa-onnx engine across all compatible
 components. It serializes generation, caches decoded reference WAVs by path,
 and enables Pocket's native voice-embedding cache. Requests can switch voices
 without unloading the model. Generation uses the native progress callback for

@@ -17,6 +17,9 @@ stored in Git history.
 
 Start with the [plugin README](Plugins/LocalMultimodalLLM/README.md) for
 installation, model setup, licensing notes, and the Blueprint quick start.
+Coding agents can start directly with the
+[Agent Quick Start](Plugins/LocalMultimodalLLM/Docs/AIQuickStart.md) and
+[machine-readable integration recipe](Plugins/LocalMultimodalLLM/Examples/AIIntegration/integration.recipe.json).
 The [v0.3 release notes](Plugins/LocalMultimodalLLM/Docs/ReleaseNotes-0.3.md)
 summarize the latest first-run reliability, speech, logging, and MetaHuman
 integration changes. The
@@ -56,6 +59,12 @@ includes CUDA redistributables larger than GitHub's standard file limit:
 git lfs install
 git clone https://github.com/isundahl/LLM_Plugin.git
 ```
+
+If Git LFS was skipped or installed after cloning, run `git lfs pull` in the
+checkout before compiling. An agent that only needs to inspect the C++ APIs
+can read them on GitHub without downloading the native binaries. For adding
+the plug-in to a game, use the matching Starter archive instead of cloning
+and assembling the native files yourself.
 
 The source checkout does not contain model weights because the text-and-speech
 starter stack is roughly 3.25 GiB and its main Gemma file exceeds GitHub Free's

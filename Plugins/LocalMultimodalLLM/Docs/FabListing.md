@@ -198,7 +198,7 @@ Use the public source repository's `THIRD_PARTY_NOTICES.md` and the publisher's
 model records as the declaration inventory. These records are not copied into
 the Fab product archive. The v0.3 Starter Core submission includes:
 
-- llama.cpp / ggml / libmtmd, pinned commit `2969d6d15`, MIT license;
+- llama.cpp / ggml / libmtmd, pinned commit recorded in `Source/ThirdParty/LlamaCpp/Version.txt`, MIT license;
 - sherpa-onnx `1.13.2`, Apache 2.0;
 - ONNX Runtime, MIT;
 - Gemma 4 E2B IT QAT GGUF, Apache 2.0;

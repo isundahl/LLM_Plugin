@@ -11,6 +11,8 @@
   },
   "install": {
     "destination": "<UnrealProject>/Plugins/LocalMultimodalLLM",
+    "recommendedArtifact": "matching Fab Starter Core archive",
+    "gitSourceRequiresLfsAndMatchingModelAssets": true,
     "requiredPlugins": ["LocalMultimodalLLM", "AudioCapture"],
     "compileOnce": true,
     "manualFeatureDefines": false
@@ -34,12 +36,17 @@
     "setAttentionSourceActorFor": ["vr", "thirdPerson", "splitScreen", "customCamera"]
   },
   "flow": [
-    "Assign one Local LLM Character Sheet to each NPC component",
+    "Assign a Local LLM Character Sheet with a distinct display name to each NPC component",
     "Begin Routed Push To Talk on button press",
     "End Routed Push To Talk on button release",
-    "Let the router create sessions and queue character speech automatically",
-    "Validate OnToolCall in Unreal before execution"
+    "Let the router create sessions and queue character speech automatically"
   ],
+  "optional": {
+    "worldSheetRequired": false,
+    "explicitVoiceIdRequired": false,
+    "tools": "When needed, use Local LLM Tool Executor: On Tool Call, Complete Tool Call or Reject Tool Call",
+    "editorDrafts": "Draft Character and Draft World are optional v0.5 editor tools, not runtime dependencies"
+  },
   "events": {
     "optionalSubtitles": "OnCharacterText",
     "optionalHearing": "OnParticipantHeardDialogue",
@@ -56,7 +63,7 @@
     ],
     "noInputOrMicrophoneLogMeans": "input event is not reaching the router; verify its owner and Player 0 input",
     "noUnambiguousRecipientMeans": "router active but automatic recipient selection declined",
-    "explicitSelectionTest": "Begin Routed Push To Talk For Character"
+    "explicitSelectionTest": "Begin Push To Talk For Character"
   },
   "safety": {
     "gameStateAuthoritative": true,

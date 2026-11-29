@@ -1,5 +1,12 @@
 # Release and packaging guide
 
+Maintainers: follow [storage discipline](MaintainerStorage.md). Run the read-only
+storage preflight before a large build or copy; reuse one validation workspace.
+Core/Fab preparation filters CUDA before copying. Fab assembly byte-verifies
+its archive and removes its own temporary stage by default; pass `-KeepStaging`
+only when that tree is needed for a clean compile gate. Published archives and
+checksums are retained, not silently overwritten or pruned.
+
 ## Fab marketplace archive
 
 Fab's marketplace package has two additional structural rules beyond the
@@ -35,6 +42,9 @@ should never be asked to locate or compile third-party binaries themselves.
 
 Run Unreal `BuildPlugin` as the clean-host compile gate, but do not zip its raw
 output: Unreal leaves `Intermediate` data and an editor PDB in that directory.
+Use a short staging path for the generated host project on Windows. Unreal
+checks the length of intermediate compiler paths even when long paths are
+enabled in Windows.
 Prepare the customer-facing source/runtime plug-in from the working plug-in:
 
 ```powershell
@@ -129,6 +139,17 @@ Do not mix DLLs or import libraries from different llama.cpp builds. Rebuild and
 replace the entire matching set when upgrading.
 
 ## Speech runtime
+
+On v0.5 development, the default Pocket 18.2M output path also stages
+`Source/ThirdParty/PocketTts/Bin/Win64/local_pocket_tts.dll` and the exact two
+approved model files described in [Pocket 18.2M](Pocket18M.md). This is an
+in-process native library, not an executable or HTTP sidecar, and requires no
+Python, token, login, or download on the player's machine. Preserve
+`UPSTREAM_LICENSE`, `DEPENDENCY_NOTICES.md` and `DependencyLicenses/` in direct
+distributions. The dedicated Fab profile excludes those legal files for its
+separate dependency declaration workflow; update that declaration before
+publishing this new runtime. The existing sherpa files below remain required
+for Parakeet and the explicitly selected legacy Pocket adapter.
 
 The native `sherpa-onnx` STT and Pocket TTS adapter require:
 

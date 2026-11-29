@@ -11,8 +11,8 @@ provided model assets. This file is an inventory, not legal advice.
 
 ### llama.cpp / ggml / libmtmd
 
-- Pinned source commit: `2969d6d15`
-- Reported ggml version: `0.16.0`
+- Pinned source commit: `51ce9c11a6f2dfa895696c0048c4333e8953b728`
+- Reported ggml version: `0.26.0`
 - License copy: `Source/ThirdParty/LlamaCpp/LICENSE`
 - Runtime: `Source/ThirdParty/LlamaCpp/Bin/Win64`
 
@@ -80,3 +80,13 @@ modified files.
 Public distributions must retain all notices required by the selected runtime
 profile, the plug-in's Apache 2.0 `LICENSE` and `NOTICE`, and the applicable
 model and voice licenses.
+# v0.5 development: embedded Pocket 18.2M
+
+The development default embeds Kyutai Pocket v4.0.1 (MIT), with the pinned
+xn-ptts inference implementation and its statically linked dependency closure.
+See `Source/ThirdParty/PocketTts/UPSTREAM_LICENSE`, `DEPENDENCY_NOTICES.md`,
+`DependencyLicenses/`, `Bridge/Cargo.lock` and `VERSION.json` for exact versions,
+source links and retained license copies. The integration ABI wrapper is
+Copyright 2026 Ian Sundahl, Volley Studios, Apache-2.0. Model weights remain
+CC BY 4.0 with the separately preserved model/voice notices.
+

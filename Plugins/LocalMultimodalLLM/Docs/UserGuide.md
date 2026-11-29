@@ -1,5 +1,12 @@
 # Local Multimodal LLM user guide
 
+v0.5 development additions: [background character enrichment and automatic lore
+vocabulary](CharacterEnrichment.md). Creative enrichment is opt-in; conservative
+delivered-personal-quote retention is default-on and separate. Automatic lore speech
+biasing is default-on in development. Published v0.3 downloads are unchanged.
+The development TTS default is [native Pocket 18.2M REFL](Pocket18M.md), with
+the same voice IDs, character components and PCM/lip-sync integration.
+
 Local Multimodal LLM is copyright 2026 Ian Sundahl, Volley Studios, and is
 licensed under Apache License 2.0. See the plug-in `LICENSE` and `NOTICE` files.
 
@@ -50,9 +57,10 @@ Important boundaries:
   Editor/Development evaluation. They are intentionally unavailable in
   Shipping builds; NeuTTS-2E is CPU-based with four fixed speakers, while
   Chatterbox is a heavier CUDA/reference-cloning option.
-- MTP/speculative decoding is deferred from the v0.3 Starter profile. Custom
-  manifests may describe a draft sidecar for future compatibility, but the
-  current runtime does not execute speculative generation.
+- Published v0.3 Starter archives do not include MTP. The v0.5 development
+  runtime enables target-verified Gemma 4 E2B MTP when the matching assistant
+  sidecar is available; missing/incompatible assistants retain ordinary decoding.
+  See [Gemma MTP](GemmaMtp.md). Reasoning/thinking remains separately disabled.
 - The v0.3 Starter profile uses Parakeet v3 for speech input. Vision is available as
   a development feature through `Submit Image For Session` and libmtmd, but it
   requires a custom vision-capable manifest and matching projector. The
@@ -81,6 +89,13 @@ Reasoning control is model-aware. A reasoning-capable manifest supplies
 `chat.noThinkAssistantPrefill` and optionally `chat.thinkingAssistantPrefill`;
 the plugin does not inject Qwen/MiniCPM control text into unrelated models.
 `Max Generated Tokens` limits output but does not disable reasoning by itself.
+
+On the v0.5 development branch, new load configurations use **16K context and
+Q8 K/V cache**, with explicit F16/backend compatibility fallback. Existing
+manifests' explicit context sizes are preserved. The maintained Starter
+manifest uses 16K/Q8; older published downloads have not changed. See
+[context and cache settings](ContextAndCache.md) for actual memory costs and
+the distinction between model-weight and cache quantization.
 
 ### Use a custom model
 
@@ -149,6 +164,17 @@ unseen surroundings. Keep `bAllowUnsupportedWorldSpeculation` disabled for
 grounded game characters. Enable it only for a design that deliberately wants
 clearly labeled in-character guesses.
 
+The v0.5 development grounding path distinguishes **said**, **intended** and
+**game-confirmed**. Hearing “I will inspect the bridge” does not complete an
+inspection, and even “I inspected it” is an attributed claim until gameplay
+confirms it. Failed tool attempts are not successful actions; an unknown status
+is neither a confirmed yes nor a confirmed no. Prepared follow-up dialogue is
+explicitly conditional, not already-heard history. These are prompt/provenance
+improvements, not a guarantee against hallucination or a new verifier call.
+No extra starter nodes or settings are required. Ordinary opinions, reactions,
+general knowledge and hypothetical suggestions remain allowed. See
+[Grounding.md](Grounding.md) for action-state integration and test limits.
+
 Recommended initial guard values:
 
 - `JailbreakGuard.Mode = Sanitize`
@@ -212,6 +238,14 @@ or on one persistent dialogue-manager actor:
 3. Leave **Auto Load Default Model**, **Auto Discover Characters**, and
    **Auto Queue Character Speech** enabled.
 
+On v0.5 development, the router automatically preloads the configured STT
+provider during BeginPlay. Native Parakeet also decodes one private one-second
+silent warmup stream; it publishes no transcript and never opens the microphone.
+The `Conversation STT preloaded` event log confirms completion, and the overall
+`Conversation system ready` summary waits for STT as well as model/sessions.
+No extra preload Blueprint node is required. Preload failures are reported as
+not speech-ready rather than silently logging success.
+
 A standalone dialogue-manager actor placed in the level is supported; the
 router does not need to be physically attached to the player. Placing the
 actor alone does not enable its input events. By default its
@@ -260,7 +294,7 @@ V Released -> End Routed Push To Talk
 using the configured view/focus/proximity score, prewarms that character's
 voice, and starts capture for its session. Release submits to that same
 session. This is automatic recipient selection, not a character-selection UI.
-`Begin Routed Push To Talk For Character` remains available for a
+`Begin Push To Talk For Character` remains available for a
 game-owned explicit interaction target.
 
 For characters spawned after BeginPlay, add a `Local LLM Character` component
@@ -291,7 +325,70 @@ separate primary model for every NPC.
 boundaries. Lifecycle events such as `ModelLoaded`, `SessionCreated`, and
 `TurnCompleted` are not generated dialogue.
 
+The `juniper/v0.5` development branch also has an opt-in
+[dialogue presentation API](DialoguePresentation.md) for preparing a tool-free
+reply and committing only its explicitly acknowledged presented prefix. It is
+not part of the released v0.3 starter workflow. On that development branch,
+**Interrupt On Push To Talk** defaults to true. With the default **Use Soft
+Interruption**, pressing V opens capture without cutting the NPC off; sustained
+player microphone activity coordinates inference/audio/facial cancellation.
+**Interruption Sensitivity** is the single normal tuning slider (higher means
+quieter/shorter activity can interrupt). NPC urgency can be supplied through the
+runtime-only **Thought Completion Motivation** value; it defaults to neutral
+and requires no setup. A best-effort rendered-audio echo guard and supported
+hardware AEC reduce speaker bleed; headphones remain the most reliable option.
+Disable the advanced **Use Soft Interruption** option to restore immediate
+button-press cutoff. The advanced **Use Presentation Aware Dialogue** option
+adds conservative renderer-confirmed segment receipts for tool-free dialogue;
+it is off by default pending live acceptance testing. Ordinary streamed
+dialogue can be stopped but its already committed history is not shortened.
+
 ### Embodied actions in the MetaHuman demo
+
+For the local `juniper/v0.5` branch, see [Experimental group conversations](GroupConversations.md).
+The branch also retains [verified committed cache prefixes across delivered
+turns](SharedContextCaching.md), with no additional Blueprint nodes or settings.
+The [opt-in scene coordinator](SceneCoordination.md) now uses the loaded model
+to select responders, wait/end, and authored listener reactions. It remains
+experimental; semantic accuracy and live presentation are not release-qualified.
+In directed groups it can also yield to Player and optionally prepare a delayed
+NPC silence backup, with no Player animation catalog. See
+[player-floor behavior](SceneCoordination.md#player-floor-with-an-optional-silence-backup-v05-development)
+for the default two-second response window and cancellation rules.
+NPC exchanges do not enroll a nearby player automatically. An unnoticed player
+can overhear without their position reaching the model; a sight-detecting NPC
+may invite them. Actual accepted speech joins the group. After Player speech,
+the next choice must be an NPC reply or explicit End, not another Player wait.
+See the scene guide for automatic sight/occlusion and optional game-perception
+overrides; the ordinary routed V graph is unchanged.
+After joining Ada and Taro, both NPCs remain participants when their autonomous
+exchange ends. Directed groups become quiet (`bExchangeIdle`) rather than
+disappearing; another player question wakes the same shared group and renews
+its bounded reply budget. Explicit stop, actor loss or leaving shared hearing
+still closes the encounter. See the scene guide for the full lifecycle.
+Two-person text dialogue uses the model's usual chat roles for live NPC pairs
+and ordinary player-to-NPC replies. The responder stays in character; the
+input role carries the other person's actual words. Older group speech stays
+attributed and does not become player dialogue. Tool and media paths keep
+their existing formatting. No additional Blueprint nodes or settings are
+required.
+For three or more active participants, a reply to delivered speech uses that
+speaker's latest line as input, with other speakers' earlier lines labeled.
+The selected NPC still writes in their own voice. This does not assume that
+the latest speaker is the intended listener, and does not infer or enforce
+a separate automatic listener target.
+The added `Start Group Conversation` node takes NPC IDs, a topic, and a bounded
+turn limit (per player-input burst in directed mode); it requires no manual speech graph. With **Use Scene Coordinator**
+off it uses bounded round-robin; with it on, model-owned choices. Both use
+ tool-free turns and observed, delivered speech only. Optional advanced
+ **Use Group Reply Lookahead** can prepare one next reply against a provisional
+ parent while the current character speaks; it cannot play or enter heard
+ history until that parent is confirmed. See [live reply lookahead](LiveLookahead.md)
+ for setup and limits. Advanced **Group Buffered Turns** can optionally extend a
+ directed group to a bounded text-only branch of up to six entries; it stops at
+ Player/End or authored reactions. See [scene buffers](SceneBuffers.md). Whole-scene
+ PCM prebuffering and multiple concurrent scenes are not implemented. These development
+ features are not part of the published v0.3 Starter download.
 
 The showcase coordinator can execute the safe starter tool set without a large Blueprint graph. Enable **Safe Embodied Tools**, add only game-approved actors to **Approved Action Targets**, and assign optional speaking and gesture animations in each character entry. The model receives fixed schemas, never Unreal object paths or function names. Unreal rechecks the session, target, range, collision, busy state, and animation allow-list before acting, then returns the actual result to the model.
 
@@ -394,9 +491,49 @@ route. Use `OnSpeechRequested` on the character for animation/lip-sync hooks or
 the deterministic fallback for custom systems. See
 [ConversationRouting.md](ConversationRouting.md).
 
+### Draft a Character Sheet in the editor (v0.5)
+
+Open a **Local LLM Character Sheet** asset and select **Character →
+Draft Character**. Enter a short concept (or start from an existing role or
+bio), optionally select a **World Sheet**, and choose **Generate Draft**. The
+configured local model suggests a display name, role, age, pronouns, short bio, traits,
+goals and first-person example dialogue. No Play-in-Editor session or internet
+connection is required; the model files must be installed locally.
+
+Review the preview before choosing **Apply**. By default only blank fields
+change. **Tighten existing bio** explicitly permits a proposed bio rewrite;
+check that it preserves your facts. When a draft names a previously unnamed
+sheet, it also suggests the first name as a stable Character ID if it is
+available. Existing IDs, assigned voices, authored facts, and gameplay settings
+are not changed. Apply is undoable
+and does not save the asset automatically. The tool never runs on Compile and
+is not included in packaged games.
+
+The sheet shows **Character** and **Dialogue** first. Expand **Advanced →
+Lore & Rules** for knowledge boundaries, behavioral rules, known facts and
+active knowledge areas. These are developer-authored; the draft does not
+invent canon, choose lore access, or change existing settings.
+
+**Example Dialogue** demonstrates the character's voice and is usually enough.
+Optional **Speech Style Notes** (the existing Speech Patterns field) are
+available under Dialogue's advanced settings for explicit guidance such as
+“short, formal replies.” Both are text style guidance, separate from audio voice.
+
+A blank **Character ID** automatically falls back to the full Display Name.
+Existing IDs are kept; there is no first-name toggle.
+
+### Draft a World Sheet in the editor (v0.5)
+
+Open a **Local LLM World Sheet → World Draft → Draft World**. Give the model
+a short setting idea, generate a preview, then apply only if you like it.
+It fills blank **World Name**, **Setting Description**, and **World Rules**.
+It does not invent entries in **Canonical Facts**, write **Dynamic Lore**,
+or change the current location, situation, or time. A World Sheet can still
+be created and filled manually; neither draft button is needed at runtime.
+
 ## 7. Add constrained actions
 
-Add one `Local LLM Tool Executor Component` to the coordinator and assign a Tool Set. Its `OnValidatedToolCall` delegate fires only after the model's tool name and JSON arguments pass the plugin schema.
+Add one `Local LLM Tool Executor Component` to the coordinator and assign a Tool Set. Its `OnToolCall` delegate fires only after the model's tool name and JSON arguments pass the plugin schema.
 
 For each event:
 
@@ -460,7 +597,7 @@ Speaker enrollment and verification are optional. Do not enable rejection until 
 
 - `Provider = mock` tests the Blueprint/event/audio plumbing with a synthetic tone;
 - `Provider = none` disables synthesis;
-- `Provider = pocket-tts` runs native CPU synthesis and requires its extracted ONNX model directory plus a consented mono 16-bit PCM reference WAV;
+- `Provider = pocket-tts` runs native CPU synthesis. v0.5 defaults to `Models/PocketTTS/english_18m_refl_2026-10` (local safetensors/tokenizer); explicitly selected January ONNX directories remain supported. Both use consented reference voices;
 - `Provider = neutts-2e` runs the Q4 backbone and INT8 codec through the
   prepared development sidecar. Set `VoiceId` to `emily`, `paul`, `sophie`, or
   `steven`; no reference WAV is used;
@@ -491,6 +628,17 @@ selection without reloading model weights. `Prewarm Voice By Id` and
 `Get Configured Voice Ids` remain available to custom integrations. The four
 bundled Pocket IDs resolve their included WAV files automatically.
 
+On the v0.5 branch, complete sentences are separated before clause splitting,
+so a request cannot contain one complete sentence plus a dangling next-sentence
+prefix. Pocket adds an end cue only to its synthesized text, not subtitles or
+presentation receipts. Edge dialogue quotes are stripped only from synthesis;
+a closing quote alone no longer suppresses the end cue. The default audio
+ceiling is **12 seconds per segment** (previously eight), including direct
+provider calls without a component callback. Pocket uses the whole configured
+budget, not a shorter character-count estimate. Existing explicit overrides
+are preserved; reset `MaxGeneratedSeconds` or set it to 12 in an older project
+or MetaHuman bridge configuration if it still specifies eight. A real failure
+still cancels the group and retains only renderer-confirmed speech.
 Queued speech is split at natural clause boundaries by default when a segment
 exceeds 96 characters. This keeps long generated sentences below provider
 duration ceilings without changing subtitles or conversation memory. Set
@@ -583,6 +731,33 @@ for a complete launch log, or replace `VeryVerbose` with `Warning` to suppress
 routine output. Do not leave Full Debug enabled in a public Shipping build
 unless the additional dialogue and diagnostics are intentionally being logged.
 
+On v0.5, Normal also reports each **applied** group floor decision (NPC, Player,
+End), responder, optional silence backup, entry into the Player wait, accepted
+group player transcripts, confirmed heard segments, and requested-plan player
+eligibility (shared hearing, membership, detecting NPCs and next-turn offer).
+**Maximum Turns is a ceiling**, not a promise that every turn will be spoken.
+Full Debug adds conditional lookahead decisions, generation/receipt request IDs,
+backup hold/release/retirement. Private
+draft text and character-sheet prompts are not dumped. A handoff-state snapshot
+logs on state changes and at most every five seconds while unchanged; it names
+the observed wait condition (player floor, STT, generation, audio, or receipt).
+These are diagnostics, not an extra scheduler or a change to who speaks next.
+
+For a focused group test without verbose native model/face logs, enter this in
+Unreal's Output Log console **before pressing G**:
+
+```text
+Log LogLocalLLMConversationRouter Verbose
+```
+
+Use `Log LogLocalLLMConversationRouter Display` afterward to restore Normal-like
+router output, or reapply the desired project Log Detail. Reproduce the silence,
+leave Play running another 10–15 seconds, then retain `Saved/Logs/LLM_Plugin.log`.
+Do not treat a generated/held draft as spoken merely because metadata mentions
+its request. Only `heard segment` and acknowledged presentation receipts denote
+confirmed delivered speech. Diagnostic logs can contain player/NPC dialogue;
+review them before sharing.
+
 **No models appear:** Check the manifest extension, artifact paths, discovery directories, and `Get Available Models` status text.
 
 **Responses look mocked:** Set Project Settings > Local Multimodal LLM > Backend to `llama.cpp` and reload.
@@ -599,7 +774,7 @@ sheet; `Auto Register`, `Can Respond`, and `Can Hear` are enabled; startup logge
 ready NPC inside its hearing radius. Two similarly scored NPCs are deliberately
 rejected when their scores fall within the router's ambiguity margin. For a
 standalone manager, verify Player 0 input and the attention source described in
-section 4. `Begin Routed Push To Talk For Character` bypasses automatic
+section 4. `Begin Push To Talk For Character` bypasses automatic
 selection and is the fastest diagnostic for an otherwise ready session.
 
 **The wrong character speaks:** Inspect `OnParticipantHeardDialogue`, the

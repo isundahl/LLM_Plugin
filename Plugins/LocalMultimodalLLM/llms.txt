@@ -17,7 +17,8 @@ runtimes, models, and voices retain their own terms.
 - Public C++ API: Source/LocalMultimodalLLM/Public
 - Default settings: Config/DefaultLocalMultimodalLLM.ini
 - Example assets: Content/LocalMultimodalLLM/Examples
-- Model manifests: Models/**/*.localllm.json
+- Model manifest example: Examples/Models/gemma-4-e2b-it-qat.localllm.json
+- Installed model manifests: Models/**/*.localllm.json
 - Packaging: Docs/Packaging.md
 - Privacy and offline data boundary: Docs/Privacy.md
 - Model and voice notices: ModelLicenses

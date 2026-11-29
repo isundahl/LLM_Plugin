@@ -24,6 +24,13 @@ submits to that same session. `AttentionSourceActor` supports VR heads,
 third-person aim pivots, or a project-specific camera; the router otherwise
 uses the first Player Controller's view point and then the owner transform.
 
+On v0.5 development, ordinary direct push-to-talk still uses that frozen
+session for capture, but a clearly punctuated address such as `Ada, ...`
+or `What do you think, Ada?` can redirect the final transcript to a unique,
+ready NPC in hearing range. Unknown names and ordinary mentions are not
+fuzzy-matched. An explicit gameplay target stays locked. Directed group turns
+still use the model's group selector rather than this direct-address rule.
+
 The router may therefore be hosted by a standalone persistent dialogue-manager
 actor placed in the level; it does not have to be attached to the player. This
 does not automatically grant that actor input. If its Blueprint owns the input
@@ -59,7 +66,7 @@ Default Blueprint operations:
 
 - `Begin Routed Push To Talk`
 - `End Routed Push To Talk`
-- `Begin Routed Push To Talk For Character`
+- `Begin Push To Talk For Character`
 - `Create Dialogue Participant`
 - `Register Dialogue Participant`
 - `Unregister Dialogue Participant`

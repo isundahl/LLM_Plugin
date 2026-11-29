@@ -9,6 +9,8 @@ struct FLocalSpeechToTextResult
     FString Text;
     FString DetectedLanguage;
     float Confidence = -1.0f;
+    int32 VocabularyHintsApplied = 0;
+    FString VocabularyHintStatus;
 };
 
 using FLocalSpeechToTextCancelCheck = TFunction<bool()>;
@@ -22,6 +24,13 @@ public:
     virtual void Unload() = 0;
     virtual bool Transcribe(const FLocalLLMAudioInput& Audio, FLocalSpeechToTextResult& OutResult,
         FString& OutError, const FLocalSpeechToTextCancelCheck& IsCancelled) = 0;
+    /** Optional capability. Old providers keep working and explicitly report that hints were not used. */
+    virtual bool TranscribeWithHints(const FLocalLLMAudioInput& Audio,const TArray<FString>& Hints,
+        FLocalSpeechToTextResult& OutResult,FString& OutError,const FLocalSpeechToTextCancelCheck& IsCancelled)
+    {
+        OutResult.VocabularyHintStatus=Hints.IsEmpty()?TEXT("No active hints"):TEXT("Provider does not support vocabulary hints");
+        return Transcribe(Audio,OutResult,OutError,IsCancelled);
+    }
 };
 
 using FLocalSpeechToTextBackendFactory = TFunction<TUniquePtr<ILocalSpeechToTextBackend>()>;

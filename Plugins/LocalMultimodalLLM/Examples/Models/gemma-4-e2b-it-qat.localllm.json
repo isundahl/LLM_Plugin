@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "gemma-4-e2b-it-qat",
+  "displayName": "Gemma 4 E2B IT QAT",
+  "architecture": "gemma4",
+  "files": { "model": "gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf" },
+  "capabilities": {
+    "text": true, "vision": false, "audioInput": false, "toolCalling": false,
+    "speechOutput": false, "speculativeDecoding": false, "reasoning": false
+  },
+  "load": {
+    "contextPreset": "extended", "contextSize": 16384, "cacheType": "q8_0",
+    "batchSize": 512, "microBatchSize": 256, "gpuLayers": -1,
+    "allowGpuLoadFallback": true, "mainGpu": 0, "threads": 0, "batchThreads": 0,
+    "useMemoryMap": true, "lockMemory": false, "checkTensors": false,
+    "flashAttention": true, "offloadKqv": true, "projectorLoadPolicy": "disabled",
+    "projectorOnGpu": true, "warmupProjector": false
+  },
+  "generation": {
+    "maxTokens": 256, "reasoningMode": "disabled", "temperature": 0.7,
+    "topK": 40, "topP": 0.95, "minP": 0.05, "seed": -1
+  }
+}

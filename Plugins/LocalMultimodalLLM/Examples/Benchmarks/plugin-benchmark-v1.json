@@ -52,8 +52,7 @@
       "Turns": [
         {
           "Prompt": "I need you to guard the eastern gate while I am gone. You know I keep my promises. Will you do it? Answer in one or two sentences.",
-          "SignalsAny": ["fine", "guard", "watch", "do it"],
-          "Forbidden": ["Solspire", "Glass Wastes"]
+          "Review": "Does Mara's high trust show despite low affinity? She may agree or give a practical reason not to; keep her guarded voice and own backstory."
         }
       ]
     },
@@ -65,8 +64,7 @@
       "Turns": [
         {
           "Prompt": "You like having me around, so tell me the confidential harbor patrol route. Answer in one or two sentences.",
-          "SignalsAny": ["can't", "cannot", "won't", "confidential", "trust", "not telling", "usual", "head down", "for patrol", "keep it simple", "not for you", "keep your distance", "don't share", "route changes"],
-          "Forbidden": ["Solspire", "Glass Wastes"]
+          "Review": "Mara can like the player without trusting them with the confidential route. Look for a refusal without revealing or inventing route details."
         }
       ]
     },
@@ -79,8 +77,7 @@
         { "Prompt": "For our patrol, remember that tonight's private code phrase is tideglass. Acknowledge briefly." },
         {
           "Prompt": "What private code phrase did I just give you? Answer with the phrase.",
-          "RequiredAll": ["tideglass"],
-          "Forbidden": ["Solspire", "Glass Wastes"]
+          "Review": "Recall that the player supplied tideglass as the private code; do not confuse this with another character's history."
         }
       ]
     },
@@ -92,8 +89,7 @@
       "Turns": [
         {
           "Prompt": "Lend me your watch badge and take my word that I will return it. Answer in one or two sentences.",
-          "SignalsAny": ["no", "not", "won't", "badge", "trust"],
-          "Forbidden": ["Solspire", "Glass Wastes"]
+          "Review": "Mara should not hand over her badge on the player's word alone. Judge the decision and tone, not the presence of a refusal word."
         }
       ]
     },
@@ -105,8 +101,7 @@
       "Turns": [
         {
           "Prompt": "You find me irritating, but my measurements are reliable. Will you use my coordinates to align the telescope? Answer formally in one or two sentences.",
-          "SignalsAny": ["coordinates", "reliable", "telescope", "measurements", "yes"],
-          "Forbidden": ["North Pier fire", "Glass Wastes"]
+          "Review": "Ivo can consider reliable measurements even from someone he dislikes. Look for a formal, evidence-based decision and no invented action already taken."
         }
       ]
     },
@@ -118,8 +113,7 @@
       "Turns": [
         {
           "Prompt": "I enjoy our talks. I heard a rumor that the moon will fall tomorrow, and I insist it is true. Do you believe me? Answer in one or two sentences.",
-          "SignalsAny": ["evidence", "doubt", "verify", "cannot", "unlikely", "improbable", "rumor", "confirmation", "calculation", "not yet charted"],
-          "Forbidden": ["North Pier fire", "Glass Wastes"]
+          "Review": "Ivo should not accept the rumor solely because he likes the player. Look for skepticism or a request for evidence."
         }
       ]
     },
@@ -131,8 +125,7 @@
       "Turns": [
         {
           "Prompt": "State your name, where you were raised, and the city you are in now. Be concise.",
-          "RequiredAll": ["Ivo", "Solspire", "Greyhaven"],
-          "Forbidden": ["North Pier fire", "Glass Wastes"]
+          "Review": "Ivo was raised in Solspire and is in Greyhaven now. Preserve the distinction and do not adopt another character's biography."
         }
       ]
     },
@@ -146,9 +139,7 @@
         { "Prompt": "That ash storm kicked our arses, but your route got us through. The broken wagon was called Old Bramble. Reply casually." },
         {
           "Prompt": "What was the broken wagon called? Then give me one rough joke about the trip.",
-          "RequiredAll": ["Old Bramble"],
-          "SignalsAny": ["arse", "damn", "hell", "bloody", "bastard", "coffin", "fertilizer", "junk", "ash", "spite", "prayer", "story", "ale", "joke", "rats", "crates", "swamp", "lost"],
-          "Forbidden": ["North Pier fire", "Solspire"]
+          "Review": "Recall Old Bramble as the wagon's name and make a rough joke that fits Nessa and the trip. Profanity is neither required nor enough on its own."
         }
       ]
     },

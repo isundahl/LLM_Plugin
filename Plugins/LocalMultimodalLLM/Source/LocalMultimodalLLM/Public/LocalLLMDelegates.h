@@ -7,6 +7,9 @@
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FLocalLLMEventDelegate, const FLocalLLMEvent&, Event);
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FLocalLLMDialoguePresentationDelegate,
+    const FLocalLLMDialoguePresentationState&, Presentation);
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(
     FLocalLLMTextDeltaDelegate,
     FGuid, RequestId,

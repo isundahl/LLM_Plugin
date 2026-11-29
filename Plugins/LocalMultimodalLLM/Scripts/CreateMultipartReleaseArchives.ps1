@@ -22,6 +22,10 @@ $assets = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $assets) {
     throw "Archive output already exists; choose a new empty path: $assets"
 }
+. (Join-Path $PSScriptRoot 'MaintainerStorage.ps1')
+$workspace = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
+$releaseBytes = (Get-ChildItem -LiteralPath $release -Recurse -File | Measure-Object Length -Sum).Sum
+Assert-MaintainerStorageBudget -Workspace $workspace -OutputPath $assets -RequiredAdditionalBytes ([int64]$releaseBytes * 2)
 New-Item -ItemType Directory -Path $assets | Out-Null
 
 $packages = @(

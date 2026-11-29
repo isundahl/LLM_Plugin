@@ -7,7 +7,8 @@ offline character dialogue. It embeds llama.cpp for text generation, exposes
 isolated multi-character sessions, and provides provider-neutral speech input
 and output components.
 
-The current source release is `0.3.0-beta`. Begin with the
+This source is the `0.5.0-beta` release candidate. Published `0.3.0-beta`
+downloads remain unchanged until the v0.5 release is approved. Begin with the
 [User Guide](Docs/UserGuide.md), then use the
 [Release and Packaging Guide](Docs/Packaging.md) before distributing a build.
 See [v0.3 Release Notes](Docs/ReleaseNotes-0.3.md) for first-run reliability,
@@ -17,6 +18,19 @@ architecture and v0.1 migration.
 Coding agents can use the concise [AI-agent Quick Start](Docs/AIQuickStart.md)
 and [machine-readable integration recipe](Examples/AIIntegration/integration.recipe.json).
 The [Privacy statement](Docs/Privacy.md) describes the offline data boundary.
+
+On the v0.5 development branch, see [character enrichment and automatic lore
+vocabulary](Docs/CharacterEnrichment.md) for the opt-in director/private-memory
+path and the single default-on, conservative lore speech-biasing control.
+Conservative receipt-based personal memory is default-on in development and
+separate from the opt-in creative director. These are not capabilities of the
+published v0.3 Starter archive.
+
+The v0.5 development TTS default is now **Pocket 18.2M REFL**, embedded as a
+native offline DLL. It keeps `pocket-tts`, all four voice IDs, and the existing
+Blueprint/MetaHuman PCM interface. Explicit January ONNX model paths retain the
+legacy adapter. See [Pocket 18.2M migration and validation](Docs/Pocket18M.md).
+Published v0.3 downloads have not been replaced.
 
 ## Included capabilities
 
@@ -123,8 +137,10 @@ already own compatible models do not have to download several gigabytes.
 
 **Starter Core** is Plug-in Core plus Starter Model Pack. **Starter NVIDIA** is
 Starter Core plus the CUDA accelerator. A source/plugin-only download contains
-no model weights. The optional MTP and projector files are not in the v1
-default pack. MTP awaits an implemented speculative runtime. Vision remains an
+no model weights. The optional MTP and projector files are not in published
+Starter packs. The v0.5 development runtime automatically uses a compatible
+Gemma 4 E2B assistant sidecar for target-verified speculative decoding; see
+[Gemma MTP](Docs/GemmaMtp.md). This has not updated public downloads. Vision remains an
 available development feature for projects that supply and validate their own
 matching projector.
 
@@ -231,6 +247,12 @@ Third-party components and model assets retain their separate terms.
 - [Text to Speech](Docs/TextToSpeech.md) - provider contract and performance tiers
 - [Optional MetaHuman Audio Live Link bridge](../LocalMultimodalLLMMetaHuman/README.md) - walkthrough-compatible facial-animation companion
 - [Conversation Routing](Docs/ConversationRouting.md) - multi-character hearing and selection
+- [Experimental v0.5 scene coordination](Docs/SceneCoordination.md) - model-owned responder and listener reactions; development branch only
+- [v0.5 context/cache defaults](Docs/ContextAndCache.md) - 16K/Q8, compatibility fallback, and measured boundaries
+- [v0.5 persistent native pools](Docs/NativeThreadpools.md) - automatic sleeping worker pools for target and MTP assistant; development branch only
+- [Maintainer background-director demo](Docs/BackgroundDirector.md) - optional after-speech enrichment, delivered-memory extraction and bounded thinking; not enabled in live dialogue
+- [Experimental live reply lookahead](Docs/LiveLookahead.md) - one provisional next reply during current speech, with confirmed-history and player-interruption gates
+- [Bounded scene text buffers](Docs/SceneBuffers.md) - optional six-entry conditional rehearsal, confirmed delivery only; no future PCM or multi-scene scheduler yet
 - [Dynamic Lore](Docs/DynamicLore.md) - scoped runtime knowledge and optional developed canon
 - [Tool Sets](Docs/ToolSets.md) - safe Unreal function calling
 - [Relationship Evaluation](Docs/RelationshipEvaluation.md) - optional affinity/trust judging

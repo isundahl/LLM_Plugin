@@ -52,11 +52,13 @@ backend does not require modifying a core enum.
 Model weights and provider-specific licenses remain the responsibility of the
 shipping project.
 
-Rare character and world names need contextual biasing and conservative
-post-transcription correction before routing or history. The current packaged
-Parakeet recognizer uses greedy decoding and does not enable hotwords. The
-greedy path remains the supported default; modified-beam hotwords are only a
-future opt-in benchmark candidate. The provider-neutral v1.1 design is documented in
+The published v0.3 package uses greedy Parakeet decoding without hotwords.
+The v0.5 development branch has one default-on **Automatic Lore Speech Biasing**
+setting: it collects a bounded session-scoped name/lore shortlist and uses native
+modified-beam hotwords when matching `bpe.vocab` is present. Missing vocabulary
+warns and falls back to ordinary transcription. No LLM invents terms or rewrites
+the transcript. See [automatic vocabulary](CharacterEnrichment.md) for limits and
+remaining accuracy qualification. The provider-neutral design is documented in
 [SpeechNormalization.md](SpeechNormalization.md).
 
 ## Live microphone, VAD, and partial captions
@@ -126,6 +128,29 @@ event exposes both `MeasuredNoiseFloorDb` and `VoiceThresholdDb`. Call
 
 ## Optional player speaker profile
 
+**Off by default.** Speaker verification is separate from speech recognition
+(audio to text) and from the scene coordinator's next-speaker/reaction choices.
+The normal Starter/router path does not need enrollment or a verification model.
+
+To add verification to an existing integration:
+
+1. After the router begins play, call **Get Conversation Microphone**. Use that
+   component's existing `SpeakerProfile` and `Config.SpeakerVerification` rather
+   than creating a second microphone/capture stream.
+2. Supply the optional matching TiTaNet model, its license, and a project-owned
+   packaged-build staging rule. It is not in the normal Starter weight allow-list.
+3. Call **Enroll Player Speaker Profile**, then explicitly enable
+   `bUseSpeakerProfile` after enrollment succeeds. Check readiness before use.
+   Save/restore the profile through the game's own save system when needed.
+4. Observe `SpeakerVerificationCompleted`, `SpeakerRejected`, and
+   `SpeakerSimilarity`; tune against real microphones before rejecting voices.
+
+Verification runs on final accepted PTT as well as VAD utterances, before STT/LLM
+submission. It adds work only when enabled. The current missing-profile/model
+behavior warns and continues: this is **not an authentication/security boundary**.
+An application requiring fail-closed identity checks must explicitly prevent
+submission when enrollment/provider readiness is missing.
+
 `Enroll Player Speaker Profile` opens the microphone when necessary, emits
 `SpeakerEnrollmentStarted` with the script in `Event.Text`, records the configured
 eight seconds, and creates a normalized TiTaNet embedding on the inference worker.
@@ -133,7 +158,7 @@ The resulting `SpeakerProfile` property lives on the microphone component attach
 to the player character and is marked `SaveGame`. A project using a custom save
 system can also copy this struct into its player save record explicitly.
 
-Enable `Config.SpeakerVerification.bUseSpeakerProfile` to check each final VAD
+Enable `Config.SpeakerVerification.bUseSpeakerProfile` to check each final accepted
 utterance before native model audio or transcription. `SimilarityThreshold` is
 editable and defaults to `0.80` for the included TiTaNet Small model. Matching emits `SpeakerVerificationCompleted`
 and continues normally. A mismatch additionally emits `SpeakerRejected` and is

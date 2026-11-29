@@ -36,7 +36,7 @@ Requested credit: Local Multimodal LLM created by Ian Sundahl and Volley Studios
 
 - Plugin descriptor: Plugins/LocalMultimodalLLM/LocalMultimodalLLM.uplugin
 - Public C++ API: Plugins/LocalMultimodalLLM/Source/LocalMultimodalLLM/Public
-- Model manifest examples: Plugins/LocalMultimodalLLM/Content/Examples/Models
+- Model manifest examples: Plugins/LocalMultimodalLLM/Examples/Models
 - Default configuration: Plugins/LocalMultimodalLLM/Config/DefaultLocalMultimodalLLM.ini
 - Validation scripts: Plugins/LocalMultimodalLLM/Scripts
 - Optional MetaHuman bridge public API: Plugins/LocalMultimodalLLMMetaHuman/Source/LocalMultimodalLLMMetaHuman/Public

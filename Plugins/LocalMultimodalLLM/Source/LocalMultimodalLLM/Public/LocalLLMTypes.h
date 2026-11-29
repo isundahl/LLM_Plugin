@@ -2,6 +2,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "LocalLLMSceneTypes.h"
 #include "LocalLLMTypes.generated.h"
 
 UENUM(BlueprintType)
@@ -18,6 +19,13 @@ enum class ELocalLLMContextPreset : uint8
     Standard8K UMETA(DisplayName = "Standard (8K)"),
     Extended16K UMETA(DisplayName = "Extended (16K)"),
     Custom
+};
+
+UENUM(BlueprintType)
+enum class ELocalLLMKVCacheType : uint8
+{
+    Q8_0 UMETA(DisplayName = "Q8 (8-bit)"),
+    F16 UMETA(DisplayName = "F16 (16-bit)")
 };
 
 UENUM(BlueprintType)
@@ -125,7 +133,20 @@ enum class ELocalLLMEventType : uint8
     Warning,
     Error,
     /** The configured external speech recognizer has loaded and is ready before capture. */
-    SpeechToTextReady
+    SpeechToTextReady,
+    /** A tool-free reply is ready but has not entered committed conversation memory. */
+    DialoguePrepared,
+    DialoguePresentationUpdated,
+    /** The full independently mapped speech segment has been consumed by the audio renderer. */
+    TextToSpeechPlaybackCompleted,
+    DialogueObservationRecorded,
+    ScenePlanReady,
+    DialogueParentConfirmed,
+    SceneRehearsalReady,
+    /** Low-frequency counts/readiness only; private quotes/briefs are never exposed as speech. */
+    CharacterEnrichmentUpdated,
+    DialogueFirstSentenceCandidate,
+    AmbientEncounterDecided
 };
 
 UENUM(BlueprintType)
@@ -472,9 +493,9 @@ struct LOCALMULTIMODALLLM_API FLocalLLMModelLoadParameters
 {
     GENERATED_BODY()
 
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Load") ELocalLLMContextPreset ContextPreset = ELocalLLMContextPreset::Standard8K;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Load") ELocalLLMContextPreset ContextPreset = ELocalLLMContextPreset::Extended16K;
     /** Used directly for Custom manifests and remains overridable by programmatic callers after discovery. */
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Load", meta = (ClampMin = "512")) int32 ContextSize = 8192;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Load", meta = (ClampMin = "512")) int32 ContextSize = 16384;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Load", meta = (ClampMin = "32")) int32 BatchSize = 512;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Load", meta = (ClampMin = "32")) int32 MicroBatchSize = 256;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Load") int32 GpuLayers = -1;
@@ -487,6 +508,8 @@ struct LOCALMULTIMODALLLM_API FLocalLLMModelLoadParameters
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Load") bool bLockMemory = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Load") bool bCheckTensors = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Load") bool bFlashAttention = true;
+    /** Quantized V needs Flash Attention. Unsupported configurations retry F16 with a warning. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, AdvancedDisplay, Category = "Local LLM|Load") ELocalLLMKVCacheType KVCacheType = ELocalLLMKVCacheType::Q8_0;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Load") bool bOffloadKqv = true;
     /** Runs one silent decode after load to initialize backend kernels before the first player turn. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Load") bool bWarmupModel = true;
@@ -648,6 +671,9 @@ struct LOCALMULTIMODALLLM_API FLocalLLMSpeechToTextConfig
     /** Transducer search strategy. sherpa-onnx supports greedy_search and modified_beam_search. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Speech To Text")
     FString DecodingMethod = TEXT("greedy_search");
+    /** Runtime adapter flag; project integrations use the single Automatic Lore Speech Biasing setting. Kept serialized for compatibility, not a second editor checkbox. */
+    UPROPERTY()
+    bool bUseVocabularyHints = true;
     /** Candidate paths retained by beam-capable recognizers. Ignored by greedy decoding. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Speech To Text",
         meta = (ClampMin = "1", ClampMax = "16")) int32 MaxActivePaths = 4;
@@ -659,6 +685,12 @@ struct LOCALMULTIMODALLLM_API FLocalLLMSpeechToTextConfig
         meta = (ClampMin = "0", ClampMax = "1000")) int32 FinalSilencePaddingMilliseconds = 320;
 
     bool IsEnabled() const { return !Provider.IsNone() && Provider != FName(TEXT("none")); }
+    bool SameRuntime(const FLocalLLMSpeechToTextConfig& Other) const
+    {
+        return Provider==Other.Provider&&ModelPath==Other.ModelPath&&Language==Other.Language&&Threads==Other.Threads&&
+            bUseGpu==Other.bUseGpu&&DecodingMethod==Other.DecodingMethod&&MaxActivePaths==Other.MaxActivePaths&&
+            bUseVocabularyHints==Other.bUseVocabularyHints&&FinalSilencePaddingMilliseconds==Other.FinalSilencePaddingMilliseconds;
+    }
 };
 
 /** A provider-neutral named voice. ReferencePath is used only by providers that clone from reference audio. */
@@ -723,8 +755,8 @@ struct LOCALMULTIMODALLLM_API FLocalLLMTextToSpeechConfig
     TMap<FString, FString> SpokenTextReplacements;
     /** Maximum reference-voice duration consumed by zero-shot providers. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Text To Speech", meta = (ClampMin = "1.0", ClampMax = "30.0")) float MaxReferenceSeconds = 10.0f;
-    /** Absolute safety ceiling for one synthesized utterance. A text-length budget may stop malformed output sooner. */
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Text To Speech", meta = (ClampMin = "1.0", ClampMax = "60.0")) float MaxGeneratedSeconds = 8.0f;
+    /** Generated-audio ceiling per synthesis segment (not wall time). Pocket honors this full budget; other providers may apply a shorter text-length budget. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Text To Speech", meta = (ClampMin = "1.0", ClampMax = "60.0")) float MaxGeneratedSeconds = 12.0f;
     /** Wall-clock ceiling for one queued synthesis segment, including waits for a shared provider. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Local LLM|Text To Speech", meta = (ClampMin = "5.0", ClampMax = "120.0")) float SynthesisTimeoutSeconds = 30.0f;
     /** Gently level streamed PCM before playback so different voices and providers have comparable conversational volume. */
@@ -915,10 +947,44 @@ struct LOCALMULTIMODALLLM_API FLocalLLMConversationRollbackResult
     UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Memory") FLocalLLMRelationshipEvaluationSettings RestoredRelationshipState;
 };
 
+UENUM(BlueprintType)
+enum class ELocalLLMDialoguePresentationStatus : uint8
+{
+    Ready,
+    Presenting,
+    Completed,
+    Interrupted,
+    /** A scene-direction draft that was never presented. Adds no history or interruption marker. */
+    Discarded
+};
+
+/** Provisional output and the independently acknowledged visible/audible prefix. */
+USTRUCT(BlueprintType)
+struct LOCALMULTIMODALLLM_API FLocalLLMDialoguePresentationState
+{
+    GENERATED_BODY()
+
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Presentation") FGuid GenerationRequestId;
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Presentation") FGuid SessionId;
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Presentation") FName CharacterId;
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Presentation") FGuid DialogueEventId;
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Presentation") FString PlayerText;
+    /** Group coordinator direction is ephemeral and contributes no player relationship evidence. */
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Presentation") bool bSceneDirection = false;
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Presentation") FString GeneratedText;
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Presentation") FString PresentedText;
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Presentation") ELocalLLMDialoguePresentationStatus Status = ELocalLLMDialoguePresentationStatus::Ready;
+    /** Total committed history messages, excluding this draft until the final receipt. */
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Presentation") int32 StoredMessageCount = 0;
+};
+
 USTRUCT(BlueprintType)
 struct LOCALMULTIMODALLLM_API FLocalLLMEvent
 {
     GENERATED_BODY()
+    UPROPERTY(BlueprintReadOnly, Category="Local LLM|Scene") FLocalLLMScenePlan ScenePlan;
+    FGuid SceneBufferId;
+    int32 SceneBufferIndex = INDEX_NONE;
 
     UPROPERTY(BlueprintReadOnly, Category = "Local LLM")
     ELocalLLMEventType Type = ELocalLLMEventType::Error;
@@ -990,4 +1056,7 @@ struct LOCALMULTIMODALLLM_API FLocalLLMEvent
 
     UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Memory")
     FLocalLLMConversationRollbackResult Rollback;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Local LLM|Presentation")
+    FLocalLLMDialoguePresentationState Presentation;
 };

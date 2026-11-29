@@ -4,6 +4,69 @@ Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
 
 This roadmap deliberately prioritizes reliability and a small core over accumulating providers and features. Complete the release gate before adding broad new capability.
 
+## v0.5 next acceptance milestone (2026-10-18)
+
+The next step is an end-to-end three-NPC test, not another broad model/prompt sweep.
+
+- Implemented locally: combined default-on lore speech biasing, conservative
+  exact-source name harvesting, sentence-first Pocket segmentation and matching
+  streaming/final PCM timelines. See [speech reliability results](SpeechReliability-2026-10-18.md).
+- Remaining release gates: physical microphone and noisy/quiet/rare-name input;
+  three NPCs with player priority, silence backup, participant entry/exit and
+  interruption; subjective voice/prosody and MetaHuman sync; clean packaged
+  Win64 regression including the ordinary v0.3 single-recipient workflow.
+- Floor/grounding: keep the current harness baseline, add held-out farewell,
+  ambiguity, negation and action-result cases. The last 30/32 floor result is
+  a small fixture score, not a universal guarantee. Critical game state remains
+  authoritative and tool-validated; do not promote inferred speech to world truth.
+- Keep background creative enrichment opt-in until false admissions, rejected
+  useful details and refresh during long buffered scenes are better qualified.
+- Later scope: multiple simultaneous scenes, speculative PCM/face buffering,
+  complete conversation SaveGame persistence and trustworthy word-level alignment.
+- Optional provider/weight upgrades follow the default-stack acceptance gate,
+  not a release requirement. New Pocket weights still need compatible ONNX
+  export and voice/latency qualification; they are not a drop-in file replacement.
+
+No v0.5 public release, commit or upload is implied by these local tests.
+
+The v0.5 development branch now has [bounded text-only scene rehearsal](SceneBuffers.md):
+up to six conditional future entries for one group, with receipt-gated adoption
+and tail invalidation. Multi-scene scheduling, speculative PCM/face buffering,
+and conversation SaveGame persistence remain
+separate work; this is not a published release.
+
+The [character enrichment integration](CharacterEnrichment.md) adds opt-in
+background creative points and receipt-only private continuity, plus automatic
+scoped lore vocabulary collection. The development default now combines collection
+and native Parakeet biasing in one switch, with conservative term caps and a
+missing-tokenizer fallback. Real microphone accuracy qualification remains a gate.
+
+The proposed next major feature milestone is [v0.5 prepared conversations and
+player interruption](DevelopmentPlan-0.5.md). It combines chat/model and speech
+vocabulary improvements, bounded multi-character dialogue preparation, and
+presentation-aware interruption. These are proposed work, not v0.3 capabilities.
+
+For v0.5, qualify exactly one dependent reply ahead before deeper buffering.
+See the [offline simulation](LookaheadSimulation.md). A conversation director
+that proposes NPC interruptions, overlap, or whole ambient scenes is a possible
+v1 research mode, not a current capability or release commitment; private
+character knowledge and game-owned player priority must remain protected.
+
+See the [loaded-model decision benchmark](GemmaDecisionExperiment.md) before
+adding a second resident decision model. It records cache, memory, accuracy and
+real handoff limitations; no automatic decision-model dependency is enabled.
+
+The [2026-10-13 fair pass](SceneFairPass-2026-10-13.md) identifies missing
+persistent CPU-pool ownership as the main Gemma slowdown. Integrate and qualify
+that ownership without another user setting. Gemma's matching assistant should
+become an automatic generation default only after real speculative decoding and
+acceptance/performance gates; it is not enabled merely by loading the sidecar.
+
+The next cache step is implemented locally: [delivered-turn caching and decision
+harness](SharedContextCaching.md). It preserves verified committed prefixes across
+receipts/listener updates without changing model defaults or enabling autonomous
+semantic scheduling. In-scene performance and decision reliability remain gates.
+
 ## v0.3 first-run reliability status
 
 Development has started on a compatibility-preserving usability pass. The
@@ -88,7 +151,7 @@ classifies non-primary listeners without triggering inference. Remaining work:
 - Scale hearing radius from calibrated loudness or an explicit whisper/normal/loud/shout override.
 - Normalize ASR names against registered participants before routing or history; preserve raw and canonical transcripts separately.
 - Strip a resolved vocative name from direct stored dialogue and attach structured addressee metadata to passive observations.
-- Keep the current greedy Parakeet path as default. Optionally expose provider-neutral transcription hints and benchmark a separate modified-beam hotword configuration; ship it only if measured gains outweigh latency and false-bias regressions.
+- Qualify the combined automatic lore speech-biasing default against greedy on real microphone audio, rare names, ordinary-word controls, noise and multilingual speech before release; preserve ordinary transcription when its tokenizer is missing.
 - Propagate completed character replies through the same scored fan-out without response cascades.
 - Preserve direct `SessionId` submission as a deterministic fallback.
 
@@ -133,6 +196,11 @@ The proposed Blueprint/API flow is detailed in [ConversationRouting.md](Conversa
 - Define how the one-turn rollback checkpoint interacts with save/load and executed game-side tool effects.
 
 ### Request scheduling
+
+The v0.5 [live hybrid integration](LiveHybrid.md) includes a proposed bounded
+ambient-conversation buffer: serial background rehearsal, independent concurrent
+playback queues, player priority and invalidation of unplayed tails. Whole-scene
+audio buffering and multi-scene playback are not yet implemented.
 
 - Per-character queues and global priority.
 - Interrupt/replace policies for player speech.

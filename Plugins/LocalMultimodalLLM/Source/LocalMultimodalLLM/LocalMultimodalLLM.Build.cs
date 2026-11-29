@@ -18,6 +18,7 @@ public class LocalMultimodalLLM : ModuleRules
 
         PrivateDependencyModuleNames.AddRange(new[]
         {
+            "AudioExtensions",
             "DeveloperSettings",
             "Json",
             "Projects",
@@ -27,6 +28,26 @@ public class LocalMultimodalLLM : ModuleRules
 
         bEnableExceptions = false;
         bUseRTTI = false;
+
+        string PocketRoot = Path.Combine(PluginDirectory, "Source", "ThirdParty", "PocketTts");
+        string PocketDll = Path.Combine(PocketRoot, "Bin", "Win64", "local_pocket_tts.dll");
+        bool bPocketNative = Target.Platform == UnrealTargetPlatform.Win64 &&
+            File.Exists(PocketDll) && File.Exists(Path.Combine(PocketRoot, "Include", "local_pocket.h"));
+        PublicDefinitions.Add("LOCAL_MULTIMODAL_LLM_WITH_POCKET_NATIVE=" + (bPocketNative ? "1" : "0"));
+        if (bPocketNative)
+        {
+            PrivateIncludePaths.Add(Path.Combine(PocketRoot, "Include"));
+            RuntimeDependencies.Add(PocketDll, StagedFileType.NonUFS);
+            foreach (string Notice in new[] { "UPSTREAM_LICENSE", "DEPENDENCY_NOTICES.md" })
+            {
+                string PathToNotice = Path.Combine(PocketRoot, Notice);
+                if (File.Exists(PathToNotice)) RuntimeDependencies.Add(PathToNotice, StagedFileType.NonUFS);
+            }
+            string PocketLicenses = Path.Combine(PocketRoot, "DependencyLicenses");
+            if (Directory.Exists(PocketLicenses))
+                foreach (string LicenseFile in Directory.GetFiles(PocketLicenses, "*", SearchOption.AllDirectories))
+                    RuntimeDependencies.Add(LicenseFile, StagedFileType.NonUFS);
+        }
 
         // NeuTTS and Chatterbox are optional developer integrations that launch
         // external Python sidecars. The dedicated Fab profile removes those
@@ -78,12 +99,17 @@ public class LocalMultimodalLLM : ModuleRules
                 "gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf"
             });
             AddOptionalStarterFiles(ProjectDir,
+                "Models/PocketTTS/english_18m_refl_2026-10", new[]
+            {
+                "model.safetensors", "tokenizer.model"
+            });
+            AddOptionalStarterFiles(ProjectDir,
                 "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8", new[]
             {
                 "encoder.int8.onnx",
                 "decoder.int8.onnx",
                 "joiner.int8.onnx",
-                "tokens.txt"
+                "tokens.txt", "bpe.vocab"
             });
             AddOptionalStarterFiles(ProjectDir,
                 "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26", new[]
@@ -114,9 +140,14 @@ public class LocalMultimodalLLM : ModuleRules
             "gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf"
         });
         AddOptionalPluginStarterFiles(
+            "Models/PocketTTS/english_18m_refl_2026-10", new[]
+        {
+            "model.safetensors", "tokenizer.model"
+        });
+        AddOptionalPluginStarterFiles(
             "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8", new[]
         {
-            "encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"
+            "encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt", "bpe.vocab"
         });
         AddOptionalPluginStarterFiles(
             "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26", new[]

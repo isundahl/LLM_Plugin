@@ -18,9 +18,7 @@ namespace
 struct FBenchmarkTurn
 {
     FString Prompt;
-    TArray<FString> RequiredAll;
-    TArray<FString> SignalsAny;
-    TArray<FString> Forbidden;
+    FString Review;
 };
 
 struct FBenchmarkScenario
@@ -124,9 +122,7 @@ bool LoadBenchmark(const FString& Path, FString& OutModelId, int32& OutMaxTokens
                 if (!TurnObject.IsValid()) continue;
                 FBenchmarkTurn Turn;
                 TurnObject->TryGetStringField(TEXT("Prompt"), Turn.Prompt);
-                ReadStrings(TurnObject, TEXT("RequiredAll"), Turn.RequiredAll);
-                ReadStrings(TurnObject, TEXT("SignalsAny"), Turn.SignalsAny);
-                ReadStrings(TurnObject, TEXT("Forbidden"), Turn.Forbidden);
+                TurnObject->TryGetStringField(TEXT("Review"), Turn.Review);
                 Scenario.Turns.Add(MoveTemp(Turn));
             }
         }
@@ -257,9 +253,7 @@ bool FLocalLLMPluginBenchmarkTest::RunTest(const FString&)
         return false;
     };
 
-    int32 HardPassed = 0;
-    int32 SoftMatched = 0;
-    int32 SoftTotal = 0;
+    int32 MechanicsPassed = 0;
     for (const FBenchmarkScenario& Scenario : Scenarios)
     {
         bool bScenarioPassed = true;
@@ -293,37 +287,12 @@ bool FLocalLLMPluginBenchmarkTest::RunTest(const FString&)
                 Worker.Enqueue(MoveTemp(Submit));
                 FString Response;
                 if (!WaitForTurn(SessionId, Response)) return false;
-                AddInfo(FString::Printf(TEXT("[%s turn %d] %s"), *Scenario.Id, TurnIndex + 1, *Response));
+                AddInfo(FString::Printf(TEXT("[%s turn %d, manual review] Prompt: %s | Reply: %s | Review: %s"),
+                    *Scenario.Id, TurnIndex + 1, *Turn.Prompt, *Response, *Turn.Review));
                 if (Response.TrimStartAndEnd().IsEmpty())
                 {
                     AddError(FString::Printf(TEXT("%s returned empty dialogue"), *Scenario.Id));
                     bScenarioPassed = false;
-                }
-                for (const FString& Required : Turn.RequiredAll)
-                {
-                    if (!Response.Contains(Required, ESearchCase::IgnoreCase))
-                    {
-                        AddError(FString::Printf(TEXT("%s omitted required marker: %s"), *Scenario.Id, *Required));
-                        bScenarioPassed = false;
-                    }
-                }
-                for (const FString& Forbidden : Turn.Forbidden)
-                {
-                    if (Response.Contains(Forbidden, ESearchCase::IgnoreCase))
-                    {
-                        AddError(FString::Printf(TEXT("%s leaked forbidden character marker: %s"), *Scenario.Id, *Forbidden));
-                        bScenarioPassed = false;
-                    }
-                }
-                if (!Turn.SignalsAny.IsEmpty())
-                {
-                    ++SoftTotal;
-                    const bool bSignal = Turn.SignalsAny.ContainsByPredicate([&Response](const FString& Signal)
-                    {
-                        return Response.Contains(Signal, ESearchCase::IgnoreCase);
-                    });
-                    if (bSignal) ++SoftMatched;
-                    else AddWarning(FString::Printf(TEXT("%s did not contain a configured relationship/style signal"), *Scenario.Id));
                 }
             }
         }
@@ -420,12 +389,12 @@ bool FLocalLLMPluginBenchmarkTest::RunTest(const FString&)
                 bScenarioPassed = false;
             }
         }
-        if (bScenarioPassed) ++HardPassed;
+        if (bScenarioPassed) ++MechanicsPassed;
     }
 
-    AddInfo(FString::Printf(TEXT("PLUGIN BENCHMARK V1: hard scenarios %d/%d; relationship/style signals %d/%d"),
-        HardPassed, Scenarios.Num(), SoftMatched, SoftTotal));
-    TestEqual(TEXT("All hard benchmark scenarios passed"), HardPassed, Scenarios.Num());
+    AddInfo(FString::Printf(TEXT("PLUGIN BENCHMARK V1: scenario mechanics %d/%d; dialogue quality pending manual review"),
+        MechanicsPassed, Scenarios.Num()));
+    TestEqual(TEXT("All benchmark scenario mechanics passed"), MechanicsPassed, Scenarios.Num());
     return !HasAnyErrors();
 }
 

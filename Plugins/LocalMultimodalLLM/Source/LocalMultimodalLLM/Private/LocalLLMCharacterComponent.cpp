@@ -24,6 +24,7 @@ void ULocalLLMCharacterComponent::BeginPlay()
 
 void ULocalLLMCharacterComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+    CancelSceneReaction();
     UnregisterFromConversationRouter();
     Super::EndPlay(EndPlayReason);
 }

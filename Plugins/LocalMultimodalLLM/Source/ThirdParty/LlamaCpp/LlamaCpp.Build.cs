@@ -75,11 +75,17 @@ public class LlamaCpp : ModuleRules
         bool bWithCpu = bWithLlamaCpp && AllFilesExist(BinDir, CpuBackendDlls);
         bool bWithCuda = bWithLlamaCpp && AllFilesExist(BinDir, CudaDlls);
         bool bWithVulkan = bWithLlamaCpp && AllFilesExist(BinDir, VulkanDlls);
+        string LlamaHeader = Path.Combine(IncludeDir, "llama.h");
+        // New upstream revisions export the next-token embeddings in the
+        // public C ABI and pass the assistant hidden vector as batch state.
+        bool bWithPublicMtp = bWithLlamaCpp &&
+            File.ReadAllText(LlamaHeader).Contains("LLAMA_API void llama_set_embeddings_nextn");
 
         PublicDefinitions.Add("LOCAL_MULTIMODAL_LLM_WITH_LLAMA=" + (bWithLlamaCpp ? "1" : "0"));
         PublicDefinitions.Add("LOCAL_MULTIMODAL_LLM_WITH_CPU=" + (bWithCpu ? "1" : "0"));
         PublicDefinitions.Add("LOCAL_MULTIMODAL_LLM_WITH_CUDA=" + (bWithCuda ? "1" : "0"));
         PublicDefinitions.Add("LOCAL_MULTIMODAL_LLM_WITH_VULKAN=" + (bWithVulkan ? "1" : "0"));
+        PublicDefinitions.Add("LOCAL_MULTIMODAL_LLM_LLAMA_PUBLIC_MTP=" + (bWithPublicMtp ? "1" : "0"));
         PublicDefinitions.Add("LLAMA_SHARED=" + (bWithLlamaCpp ? "1" : "0"));
 
         // Keep the project buildable until a complete, matching core artifact set is installed.
@@ -89,6 +95,7 @@ public class LlamaCpp : ModuleRules
         }
 
         PublicSystemIncludePaths.Add(IncludeDir);
+        ExternalDependencies.Add(LlamaHeader);
 
         foreach (string Library in CoreLibraries)
         {

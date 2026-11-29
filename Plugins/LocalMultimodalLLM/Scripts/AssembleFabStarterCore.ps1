@@ -6,7 +6,11 @@ param(
     [string]$ProjectRoot,
 
     [Parameter()]
-    [string]$VersionLabel = "0.3.0-beta-UE5.8"
+    [string]$VersionLabel,
+
+    # Retain the model-bearing extracted tree only for a specific compile/debug
+    # task. The validated ZIP is the canonical release, not a permanent stage.
+    [switch]$KeepStaging
 )
 
 $ErrorActionPreference = "Stop"
@@ -14,11 +18,17 @@ if ([string]::IsNullOrWhiteSpace($ProjectRoot)) {
     $ProjectRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 }
 $source = (Resolve-Path -LiteralPath $ProjectRoot).Path
+if ([string]::IsNullOrWhiteSpace($VersionLabel)) {
+    $descriptor = Get-Content -LiteralPath (Join-Path $source 'Plugins/LocalMultimodalLLM/LocalMultimodalLLM.uplugin') -Raw | ConvertFrom-Json
+    $VersionLabel = "$($descriptor.VersionName)-UE$($descriptor.EngineVersion)"
+}
 $output = [IO.Path]::GetFullPath($OutputDirectory)
 $pluginDestination = Join-Path $output "LocalMultimodalLLM"
 $zipPath = Join-Path $output "LocalMultimodalLLM-$VersionLabel-Fab-Starter-Core-Win64.zip"
 $zipHashPath = "$zipPath.sha256"
 $submissionNotes = Join-Path $output "FAB_SUBMISSION_README.md"
+. (Join-Path $PSScriptRoot 'MaintainerStorage.ps1')
+Assert-MaintainerStorageBudget -Workspace $source -OutputPath $output -RequiredAdditionalBytes 8GB
 
 foreach ($path in @($pluginDestination, $zipPath, $zipHashPath, $submissionNotes)) {
     if (Test-Path -LiteralPath $path) {
@@ -40,13 +50,9 @@ $files = @(
     "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/decoder.int8.onnx",
     "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/joiner.int8.onnx",
     "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/tokens.txt",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/lm_flow.int8.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/lm_main.int8.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/encoder.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/decoder.int8.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/text_conditioner.onnx",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/vocab.json",
-    "Models/PocketTTS/sherpa-onnx-pocket-tts-int8-2026-01-26/token_scores.json"
+    "Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/bpe.vocab",
+    "Models/PocketTTS/english_18m_refl_2026-10/model.safetensors",
+    "Models/PocketTTS/english_18m_refl_2026-10/tokenizer.model"
 )
 foreach ($relative in $files) {
     $sourceFile = Join-Path $source $relative.Replace("/", [IO.Path]::DirectorySeparatorChar)
@@ -90,11 +96,25 @@ $zipHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerIn
 
 $archive = [IO.Compression.ZipFile]::OpenRead($zipPath)
 try {
-    if ($archive.Entries.Count -lt 100) { throw "Fab ZIP contains unexpectedly few entries" }
+    $stagedFiles = @(Get-ChildItem -LiteralPath $pluginDestination -File -Recurse)
+    if ($archive.Entries.Count -ne $stagedFiles.Count) { throw 'Fab ZIP file count does not match its stage' }
     if (-not ($archive.Entries | Where-Object {
         $_.FullName.Replace("\", "/") -eq "LocalMultimodalLLM/LocalMultimodalLLM.uplugin"
     })) {
         throw "Fab ZIP does not contain the required single top-level plug-in folder"
+    }
+    # Verify every archived byte before removing the extracted staging copy.
+    foreach ($file in $stagedFiles) {
+        $name = 'LocalMultimodalLLM/' + $file.FullName.Substring($pluginDestination.Length + 1).Replace('\', '/')
+        $entry = $archive.GetEntry($name)
+        if (-not $entry -or $entry.Length -ne $file.Length) { throw "Fab ZIP entry missing/incomplete: $name" }
+        $stream = $entry.Open()
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try { $actual = ([BitConverter]::ToString($sha.ComputeHash($stream))).Replace('-', '') }
+        finally { $sha.Dispose(); $stream.Dispose() }
+        if ($actual -ne (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash) {
+            throw "Fab ZIP entry checksum mismatch: $name"
+        }
     }
 } finally {
     $archive.Dispose()
@@ -116,6 +136,20 @@ download link in the Fab listing. Test that link in a signed-out browser before
 submission. Preserve this hash alongside the uploaded artifact.
 "@
 [IO.File]::WriteAllText($submissionNotes, $notes, [Text.UTF8Encoding]::new($false))
+
+if (-not $KeepStaging) {
+    # This is the exact new tree created above, never a user-supplied source or
+    # an older release. Check its resolved boundary immediately before removal.
+    $resolvedStage = (Resolve-Path -LiteralPath $pluginDestination).Path
+    $expectedStage = [IO.Path]::GetFullPath((Join-Path $output 'LocalMultimodalLLM'))
+    if ($resolvedStage -ne $expectedStage -or
+        -not $resolvedStage.StartsWith($output.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or
+        ((Get-Item -LiteralPath $resolvedStage).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Refusing to remove a staging tree outside the newly created output.'
+    }
+    Remove-Item -LiteralPath $resolvedStage -Recurse -Force
+    Write-Host 'Verified archive retained; temporary extracted stage removed (use -KeepStaging to retain it).'
+}
 
 Write-Host ("Created Fab Starter Core ZIP: {0} ({1:N2} GiB)" -f $zipPath, ($zipBytes / 1GB)) -ForegroundColor Green
 Write-Host "SHA-256: $zipHash" -ForegroundColor Green

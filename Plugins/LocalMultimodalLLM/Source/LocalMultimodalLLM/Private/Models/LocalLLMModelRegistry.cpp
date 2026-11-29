@@ -71,7 +71,11 @@ TArray<FLocalLLMModelInfo> FLocalLLMModelRegistry::Discover()
     // without copying multi-gigabyte weights into each project's root.
     if (const TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("LocalMultimodalLLM")); Plugin.IsValid())
     {
-        AddSearchRoot(Roots, FPaths::Combine(Plugin->GetBaseDir(), TEXT("Models")));
+        // PluginManager may return an engine-relative path, unlike the
+        // project-relative user entries accepted by AddSearchRoot.
+        const FString PluginRoot = FPaths::ConvertRelativePathToFull(
+            FPlatformProcess::BaseDir(), Plugin->GetBaseDir());
+        AddSearchRoot(Roots, FPaths::Combine(PluginRoot, TEXT("Models")));
     }
     for (const FDirectoryPath& Directory : GetDefault<ULocalLLMSettings>()->AdditionalModelDirectories)
     {
@@ -208,7 +212,7 @@ bool FLocalLLMModelRegistry::LoadManifest(const FString& ManifestPath, FLocalLLM
             ContextPresetError = TEXT("load.contextPreset must be compact, standard, extended, or custom");
         }
     }
-    else
+    else if (Load.IsValid() && Load->HasField(TEXT("contextSize")))
     {
         // Backward-compatible manifests with only contextSize are explicit custom configurations.
         OutInfo.Config.Load.ContextPreset = ELocalLLMContextPreset::Custom;
@@ -226,6 +230,14 @@ bool FLocalLLMModelRegistry::LoadManifest(const FString& ManifestPath, FLocalLLM
     OutInfo.Config.Load.bLockMemory = ReadBool(Load, TEXT("lockMemory"), OutInfo.Config.Load.bLockMemory);
     OutInfo.Config.Load.bCheckTensors = ReadBool(Load, TEXT("checkTensors"), OutInfo.Config.Load.bCheckTensors);
     OutInfo.Config.Load.bFlashAttention = ReadBool(Load, TEXT("flashAttention"), OutInfo.Config.Load.bFlashAttention);
+    FString CacheTypeError, CacheType;
+    if (Load.IsValid() && Load->TryGetStringField(TEXT("cacheType"), CacheType))
+    {
+        if (CacheType.Equals(TEXT("q8_0"), ESearchCase::IgnoreCase)) OutInfo.Config.Load.KVCacheType = ELocalLLMKVCacheType::Q8_0;
+        else if (CacheType.Equals(TEXT("f16"), ESearchCase::IgnoreCase)) OutInfo.Config.Load.KVCacheType = ELocalLLMKVCacheType::F16;
+        else CacheTypeError = TEXT("load.cacheType must be q8_0 or f16");
+    }
+    else if (Load.IsValid() && Load->HasField(TEXT("cacheType"))) CacheTypeError = TEXT("load.cacheType must be a string: q8_0 or f16");
     OutInfo.Config.Load.bOffloadKqv = ReadBool(Load, TEXT("offloadKqv"), OutInfo.Config.Load.bOffloadKqv);
     OutInfo.Config.Load.bWarmupModel = ReadBool(Load, TEXT("warmupModel"), OutInfo.Config.Load.bWarmupModel);
     FString ProjectorPolicyError;
@@ -270,6 +282,7 @@ bool FLocalLLMModelRegistry::LoadManifest(const FString& ManifestPath, FLocalLLM
     TArray<FString> Errors;
     TArray<FString> Warnings;
     if (!ContextPresetError.IsEmpty()) Errors.Add(ContextPresetError);
+    if (!CacheTypeError.IsEmpty()) Errors.Add(CacheTypeError);
     if (!ProjectorPolicyError.IsEmpty()) Errors.Add(ProjectorPolicyError);
     if (!ReasoningModeError.IsEmpty()) Errors.Add(ReasoningModeError);
     if (SchemaVersion != 1) Errors.Add(TEXT("schemaVersion must be 1"));

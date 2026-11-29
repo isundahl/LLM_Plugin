@@ -32,6 +32,9 @@ public:
     /** Detailed internal event bus. Use the focused Blueprint delegates below in gameplay graphs. */
     FLocalLLMEventDelegate OnInternalEvent;
 
+    /** Count-only health telemetry; no private memory or generated brief contents. */
+    uint64 GetCompletedBackgroundEnrichmentJobs() const { return CompletedEnrichmentJobs; }
+
     /** High-frequency generation stream with no unrelated telemetry pins. */
     UPROPERTY(BlueprintAssignable, Category = "Local LLM|Events")
     FLocalLLMTextDeltaDelegate OnTextDelta;
@@ -47,6 +50,10 @@ public:
     /** Low-frequency lifecycle, completion, warning, safety, and error messages. */
     UPROPERTY(BlueprintAssignable, Category = "Local LLM|Events")
     FLocalLLMStatusChangedDelegate OnStatusChanged;
+
+    /** Prepared replies and acknowledged presentation progress; drafts are not normal TextDelta output. */
+    UPROPERTY(BlueprintAssignable, Category = "Local LLM|Presentation")
+    FLocalLLMDialoguePresentationDelegate OnDialoguePresentationChanged;
 
     UFUNCTION(BlueprintCallable, Category = "Local LLM")
     FGuid LoadModel(const FString& ModelPath);
@@ -81,6 +88,47 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Local LLM|Session")
     FGuid SubmitTextForSession(const FGuid& SessionId, const FString& Prompt);
 
+    /** Advanced v0.5 path: generate one tool-free reply without committing it to history or auto-speaking it.
+     * Confirm its presented prefix with Report Dialogue Presentation before another turn in this session. */
+    UFUNCTION(BlueprintCallable, Category = "Local LLM|Presentation", meta = (AdvancedDisplay))
+    FGuid PrepareDialogueForSession(const FGuid& SessionId, const FString& PlayerText);
+    /** Native group reply to a real player contribution. Does not change historic attribution. */
+    FGuid PrepareAddressedPlayerDialogueForSession(const FGuid& SessionId,const FString& PlayerText);
+
+    /** Native coordinator input: transient direction, not a player message or committed history. */
+    FGuid PrepareSceneDialogueForSession(const FGuid& SessionId, const FString& Direction, FName ReplyAddressee=NAME_None,
+        bool bNpcPairOpening=false,FName GroupInputSpeaker=NAME_None);
+    uint64 GetDialogueContextRevision() const { return DialogueContextRevision; }
+    const FLocalLLMWorldContext& GetSharedWorldContext() const {return SharedWorld;}
+    /** Internal router scene snapshot; same loaded model, no NPC memory commit. */
+    FGuid CoordinateScene(const FLocalLLMSceneRequest& Scene);
+    FGuid DecideAmbientEncounter(const FString& Context, bool bCanTalk);
+    /** Internal bounded scene-buffer operations; not additional starter Blueprint nodes. */
+    FGuid RehearseScene(const FLocalLLMSceneRequest& Scene,const FGuid& BufferId,int32 MaximumTurns);
+    FGuid AdoptRehearsedTurn(const FGuid& BufferId,int32 Index,const FLocalLLMExpectedDialogueParent& Parent,const FGuid& SessionId);
+
+    /** Record only delivered/heard NPC dialogue. Does not generate a reply or player relationship evidence. */
+    UFUNCTION(BlueprintCallable, Category = "Local LLM|Conversation")
+    FGuid RecordDialogueObservation(const FGuid& SessionId, FName SpeakerId, const FString& PresentedText);
+
+    // Native renderer-receipt integration: one immutable segment, separate heard views.
+    // Caller determines actual audibility; this API does not test distance or play audio.
+    FGuid RecordSharedDialogue(const FGuid& EntryId, FName SpeakerId, const FString& PresentedText,
+        const TArray<FGuid>& ListenerSessions, bool bPlayerSpeech = false);
+
+    /** A UI/audio integration reports a cumulative FString character count, never a synthesis-time estimate.
+     * Completed requires the whole reply; Interrupted commits only the confirmed prefix and an interruption marker. */
+    UFUNCTION(BlueprintCallable, Category = "Local LLM|Presentation", meta = (AdvancedDisplay))
+    FGuid ReportDialoguePresentation(const FGuid& SessionId, const FGuid& GenerationRequestId,
+        int32 PresentedCharacters, ELocalLLMDialoguePresentationStatus Status);
+    /** Native one-slot scheduler integration; never commits provisional parent text. */
+    FGuid PrepareLookahead(const FGuid& SessionId,const FString& Direction,const FLocalLLMExpectedDialogueParent& Parent,FName ReplyAddressee=NAME_None);
+    FGuid ConfirmDialogueParent(const FLocalLLMExpectedDialogueParent& Parent,const FGuid& ChildSession,
+        const FGuid& ChildGeneration,const TArray<FGuid>& Listeners);
+
+    UFUNCTION(BlueprintPure, Category = "Local LLM|Presentation")
+    bool GetDialoguePresentationState(const FGuid& SessionId, FLocalLLMDialoguePresentationState& OutState) const;
+
     UFUNCTION(BlueprintCallable, Category = "Local LLM")
     FGuid SubmitImage(const FLocalLLMImageInput& Image, const FString& Prompt);
 
@@ -109,6 +157,10 @@ public:
 
     UFUNCTION(BlueprintCallable, Category = "Local LLM|Speech Vocabulary")
     void SetSpeechVocabularyEntries(const TArray<FLocalLLMSpeechVocabularyEntry>& Entries);
+
+    /** Manual entries plus bounded automatic terms from this session's visible lore. Automatic terms never correct transcript text. */
+    UFUNCTION(BlueprintCallable, BlueprintPure=false, Category = "Local LLM|Speech Vocabulary")
+    TArray<FLocalLLMSpeechVocabularyEntry> GetSpeechVocabularyForSession(const FGuid& SessionId);
 
     UFUNCTION(BlueprintCallable, Category = "Local LLM|Speech Vocabulary")
     void AddSpeechVocabularyEntry(const FLocalLLMSpeechVocabularyEntry& Entry);
@@ -217,6 +269,15 @@ public:
     bool IsModelLoaded() const { return bModelLoaded; }
 
 private:
+    friend struct FLocalLLMPipelineLatencyCommand;
+#if WITH_DEV_AUTOMATION_TESTS
+    // Opt-in automation observer; never part of Shipping or the Blueprint API.
+    TFunction<void(const FLocalLLMEvent&)> AutomationEventObserver;
+#endif
+    void InvalidateAutomaticVocabulary();
+    void RefreshAutomaticVocabulary(const FGuid& SessionId);
+    TMap<FGuid,TArray<FLocalLLMSpeechVocabularyEntry>> AutomaticVocabulary;
+    uint64 CompletedEnrichmentJobs=0;
     bool Tick(float DeltaTime);
     void EnqueueCommand(uint8 CommandType, const FGuid& RequestId, const FGuid& SessionId = {}, FString Text = {}, FLocalLLMAudioInput Audio = {},
         ELocalLLMAudioInputStrategy AudioInputStrategy = ELocalLLMAudioInputStrategy::Auto, FLocalLLMSpeechToTextConfig SpeechToText = {});
@@ -229,10 +290,12 @@ private:
     FString LoadedModelId;
     FGuid DefaultSessionId;
     FLocalLLMWorldContext SharedWorld;
+    uint64 DialogueContextRevision = 0;
     TMap<FGuid, FLocalLLMSessionInfo> Sessions;
     TMap<FGuid, FLocalLLMCharacterProfile> SessionProfiles;
     TMap<FGuid, FLocalLLMRelationshipEvaluationSettings> RelationshipStates;
     TMap<FString, FLocalLLMToolDefinition> Tools;
     TArray<FLocalLLMSpeechVocabularyEntry> SpeechVocabularyEntries;
     TArray<FName> ActiveSpeechVocabularyTags;
+    TMap<FGuid, FLocalLLMDialoguePresentationState> DialoguePresentations;
 };

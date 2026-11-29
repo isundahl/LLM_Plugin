@@ -57,6 +57,11 @@ The feature defaults off. The plug-in reserves the tool name
 `ProposeDevelopedFact`; projects cannot replace it with a normal registered
 tool.
 
+The v0.5 [creative-director experiment](CreativeDirector.md) separately explores
+provisional family/backstory and plausible recent activities, with persistence
+only after delivery. It is not a live extension to this tool's permissions;
+ordinary dialogue still does not automatically save those facts in this API.
+
 ## Budgets
 
 `DevelopedCanon` independently limits:

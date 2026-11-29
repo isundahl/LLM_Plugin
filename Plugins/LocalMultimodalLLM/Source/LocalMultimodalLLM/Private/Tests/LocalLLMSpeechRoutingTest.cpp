@@ -148,8 +148,12 @@ bool FLocalLLMParakeetTranscriptionTest::RunTest(const FString&)
     Config.Provider = TEXT("sherpa-onnx");
     // Exercise the same project-relative path used by config/PIE, not merely an absolute test path.
     Config.ModelPath = TEXT("Models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8");
+    FParse::Value(FCommandLine::Get(),TEXT("ParakeetTestModelDirectory="),Config.ModelPath);
     Config.Language = TEXT("en");
     Config.Threads = 2;
+    const bool Hints=FParse::Param(FCommandLine::Get(),TEXT("LocalLLMTestVocabularyHints"));
+    Config.bUseVocabularyHints=Hints;
+    const bool CanApplyHints=Hints&&FPaths::FileExists(FPaths::Combine(Config.ModelPath,TEXT("bpe.vocab")));
     // The distributed sherpa runtime is CPU-only. A stale project checkbox must
     // fall back to CPU instead of preventing transcription entirely.
     Config.bUseGpu = true;
@@ -187,7 +191,7 @@ bool FLocalLLMParakeetTranscriptionTest::RunTest(const FString&)
             Audio.Samples[Index] = static_cast<float>(Pcm[Index]) / 32768.0f;
 
         FLocalSpeechToTextResult Result;
-        if (!Backend->Transcribe(Audio, Result, Error, []() { return false; }))
+        if (!Backend->TranscribeWithHints(Audio, {TEXT("Minas Tirith"),TEXT("Ada"),TEXT("Taro")}, Result, Error, []() { return false; }))
         {
             AddError(TEXT("Parakeet transcription failed for ") + WavePath + TEXT(": ") + Error);
             return false;
@@ -196,6 +200,8 @@ bool FLocalLLMParakeetTranscriptionTest::RunTest(const FString&)
         TestFalse(*FString::Printf(TEXT("Parakeet produced a non-empty %s transcript"), *Label),
             Result.Text.TrimStartAndEnd().IsEmpty());
         AddInfo(FString::Printf(TEXT("Parakeet %s transcript: %s"), *Label, *Result.Text));
+        TestEqual(TEXT("Provider honestly reports native hint application"),Result.VocabularyHintsApplied,CanApplyHints?3:0);
+        AddInfo(FString::Printf(TEXT("Vocabulary applied=%d %s"),Result.VocabularyHintsApplied,*Result.VocabularyHintStatus));
     }
     Backend->Unload();
     return !HasAnyErrors();

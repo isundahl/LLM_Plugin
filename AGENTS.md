@@ -5,8 +5,11 @@ runtime plug-in. It is designed to be integrated by people and coding agents.
 
 ## Start here
 
-1. Read `Plugins/LocalMultimodalLLM/README.md` for capabilities and Quick Start.
-2. Read `Plugins/LocalMultimodalLLM/Docs/UserGuide.md` for Blueprint and C++ use.
+1. Start with `Plugins/LocalMultimodalLLM/Docs/AIQuickStart.md` and
+   `Plugins/LocalMultimodalLLM/Examples/AIIntegration/integration.recipe.json`
+   for the minimal integration. Use the matching Starter Core release for an
+   install; a Git checkout is source and does not include all model weights.
+2. Read `Plugins/LocalMultimodalLLM/Docs/UserGuide.md` for optional Blueprint and C++ use.
 3. Read `Plugins/LocalMultimodalLLM/Docs/StarterModels.md` before changing models.
 4. Read `Plugins/LocalMultimodalLLM/Docs/Packaging.md` before packaging a game.
 5. Preserve `LICENSE`, `NOTICE`, and applicable third-party/model notices.
@@ -45,3 +48,27 @@ powershell -ExecutionPolicy Bypass -File .\Plugins\LocalMultimodalLLM\Scripts\Va
 
 Do not commit Unreal `Intermediate`, `Saved`, caches, recordings, demo assets,
 raw datasets, or model weights intended only for assembled release archives.
+
+## Storage discipline (mandatory for maintainers)
+
+- Before large builds, copies, extracts, or release staging, run
+  `Plugins/LocalMultimodalLLM/Scripts/CheckMaintainerStorage.ps1`. Keep 20 GiB
+  free after the estimated operation. Stop for review rather than fill the disk.
+- Reuse one revision-owned incremental native build workspace. Keep at most one
+  verified rollback. Do not create timestamped full clones/stages for every test.
+- Keep one disposable validation/BuildPlugin workspace per task. After success,
+  retain small logs/results, not extra model weights, DLL trees, or extracted
+  release copies. Preserve published archives/checksums separately; do not make
+  an archive plus a permanent extracted duplicate of the same release.
+- Core/Fab staging must exclude CUDA before copying. Use canonical project model
+  weights; do not clone Models or the entire Unreal project for ordinary tests.
+- `Content/__ExternalActors__` and `Content/__ExternalObjects__` contain authored
+  level data with identifier-based filenames. Never treat them as garbage.
+- `.git/lfs/tmp` is scratch, not history. If it grows beyond 2 GiB, stop repeated
+  Git/status scans and inspect locks, processes and errors. Never delete a live
+  lock or LFS file, and never delete `.git/lfs/objects` as a cleanup shortcut.
+- Do not permanently delete old archives, rollbacks, assets, or failed work
+  without explicit approval. A successful Fab assembler may remove only its own
+  newly created, byte-verified staging tree; use `-KeepStaging` for compile gates.
+
+See `Plugins/LocalMultimodalLLM/Docs/MaintainerStorage.md` for limits and checks.

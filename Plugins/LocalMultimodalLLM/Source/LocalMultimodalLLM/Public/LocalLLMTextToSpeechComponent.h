@@ -102,9 +102,25 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Local LLM|Text To Speech|Playback")
     void StopSpeechPlayback();
 
+    // Scene handoff: hold synthesized events before audible playback and face PCM.
+    void SetSceneSpeechHeld(bool bHeld);
+    bool IsSceneSpeechHeld() const { return bSceneSpeechHeld; }
+    void PrefetchDialogueSentence(const FGuid& DraftId, const FGuid& SessionId, FName CharacterId,
+        FLocalLLMTextToSpeechRequest Request);
+    void ApprovePrefetchedSentence(const FGuid& DraftId, const FString& FinalSegment);
+    void DiscardPrefetchedSentence(const FGuid& DraftId = {});
+
     /** Explicitly queues provider-neutral float PCM through the same actor-attached playback route. */
     UFUNCTION(BlueprintCallable, Category = "Local LLM|Text To Speech|Playback")
     bool PlayAudioChunk(FLocalLLMAudioChunk Audio);
+
+    /** Companion/custom playback must retain the original synthesis request ID for presentation receipts. */
+    UFUNCTION(BlueprintCallable, Category = "Local LLM|Text To Speech|Playback", meta = (AdvancedDisplay))
+    bool PlayAudioChunkForRequest(FLocalLLMAudioChunk Audio, FGuid RequestId);
+
+    /** Game-thread receipt boundary used immediately before a router interruption. */
+    void RefreshSpeechPlaybackProgress() { UpdatePlaybackReceipts(); }
+    bool GetRecentSpeechPlaybackReference(TArray<float>& OutSamples, int32& OutRate, int32& OutChannels) const;
 
     UFUNCTION(BlueprintPure, Category = "Local LLM|Text To Speech") bool IsTextToSpeechReady() const;
     UFUNCTION(BlueprintPure, Category = "Local LLM|Text To Speech") bool IsSpeechSynthesisBusy() const;
@@ -114,6 +130,12 @@ public:
     UFUNCTION(BlueprintPure, Category = "Local LLM|Text To Speech|Playback") USoundWaveProcedural* GetSpeechSoundWave() const;
 
 private:
+    friend struct FLocalLLMPipelineLatencyCommand;
+#if WITH_DEV_AUTOMATION_TESTS
+    friend struct FLocalLLMFirstSentencePrefetchCommand;
+    TFunction<void(const FLocalLLMEvent&)> AutomationEventObserver;
+#endif
+    friend class FLocalLLMPlaybackReceiptTest;
     struct FQueuedSpeechRequest
     {
         FLocalLLMTextToSpeechRequest Request;
@@ -129,7 +151,8 @@ private:
         const FString& VoiceId = {});
     void HandleAutomaticPlayback(ELocalLLMEventType Type, const FGuid& RequestId,
         const FLocalLLMAudioChunk* Audio);
-    bool QueuePlaybackAudio(const FLocalLLMAudioChunk& Audio);
+    bool QueuePlaybackAudio(const FLocalLLMAudioChunk& Audio, const FGuid& RequestId = FGuid());
+    void UpdatePlaybackReceipts();
     bool EnsurePlaybackObjects(int32 SampleRate, int32 NumChannels);
     void ApplyPlaybackSettings();
     void DestroyPlaybackObjects();
@@ -138,8 +161,28 @@ private:
     void HandleSynthesisWatchdogExpired();
 
     struct FImpl;
+    struct FPrefetchedSentence;
     TSharedPtr<FImpl, ESPMode::ThreadSafe> Impl;
+    TSharedPtr<FPrefetchedSentence, ESPMode::ThreadSafe> PrefetchedSentence;
     FGuid ActiveRequestId;
+    uint64 SpeechEpoch = 0;
+    bool bPlaybackNeedsFreshWave = false;
+    bool bSceneSpeechHeld = false;
+    uint64 SceneSpeechHoldEpoch = 0;
+    TArray<FLocalLLMEvent> HeldSceneSpeech;
+    struct FPlaybackReceipt
+    {
+        FGuid RequestId;
+        FGuid SessionId;
+        FName CharacterId;
+        int64 EndSample = 0;
+        int64 QueuedSamples = 0;
+        int64 ExpectedSamples = 0;
+        int64 LeadingPauseSamples = 0;
+        bool bSynthesisComplete = false;
+    };
+    TArray<FPlaybackReceipt> PlaybackReceipts;
+    FPlaybackReceipt LatestSpeechContext;
     TArray<FQueuedSpeechRequest> QueuedSpeech;
     bool bPendingVoicePrewarm = false;
     FName PendingPrewarmCharacterId;

@@ -2,21 +2,24 @@
 
 This page is the shortest reliable route for a coding agent adding offline
 spoken NPCs to an Unreal Engine 5.8 Win64 project. The adjacent
-`Examples/AIIntegration/integration.recipe.json` contains the same contract in
-machine-readable form.
+[`integration.recipe.json`](../Examples/AIIntegration/integration.recipe.json)
+contains the same contract in machine-readable form.
 
 ## Install and compile
 
-1. Copy the complete `LocalMultimodalLLM` directory to
-   `<Project>/Plugins/LocalMultimodalLLM`. Do not move its internal `Models`,
-   `ModelLicenses`, `Binaries`, or `Source` directories.
+1. Prefer the matching **Fab Starter Core** archive. Extract at the project
+   root and verify `<Project>/Plugins/LocalMultimodalLLM/LocalMultimodalLLM.uplugin`
+   exists. Keep model and native files at their archive-relative paths.
 2. Enable **Local Multimodal LLM** and **Audio Capture**.
 3. Regenerate project files and compile the project once. Do not define native
    feature macros manually.
 
-Fab Starter Core is self-contained. Its model paths are resolved relative to
-the plug-in. A source-only Git checkout needs a separately assembled model
-pack as described in [Starter Models](StarterModels.md).
+Fab Starter Core is self-contained; no clone or Git LFS is required. GitHub
+is useful for inspecting the APIs and recipe. If building from a clone,
+hydrate the native libraries with `git lfs pull` and supply the **matching**
+model assets from [Starter Models](StarterModels.md). LFS pointers are not
+usable DLLs or import libraries. Do not mix a published v0.3 pack with the
+v0.5 development defaults without checking the model layout.
 
 The assembled Starter package supplies working Gemma, Parakeet STT, and Pocket
 TTS defaults in code. No `DefaultGame.ini` entries are required for this path.
@@ -31,10 +34,9 @@ model, provider, or performance setting.
    load the Project Settings model, discover characters, create sessions, use
    Parakeet STT, and queue generated speech automatically.
 2. Add one **Local LLM Character** component to each persistent or spawned NPC
-   actor and assign a `Local LLM Character Sheet`. Set the sheet's
-   `VoiceProfileId` to `pocket-caro-davy`, `pocket-bill-boerst`,
-   `pocket-peter-yearsley`, or `pocket-stuart-bell`. The plugin resolves the
-   bundled reference automatically.
+   actor and assign a **Local LLM Character Sheet** with a distinct display name.
+   The starter voice works without setting a voice ID; pick a different
+   `VoiceProfileId` only if the NPC needs a different voice.
 3. Bind push-to-talk **Pressed** to `Begin Routed Push To Talk` and **Released**
    to `End Routed Push To Talk` on the router.
 
@@ -46,6 +48,12 @@ input graph must call the router functions. Automatic targeting uses Player
 0's camera viewpoint by default. For VR, third-person, split-screen, or
 custom-camera projects, assign the router's **Attention Source Actor**
 explicitly to the intended camera/head actor.
+
+On v0.5 development the router also preloads STT automatically. Wait for
+`Conversation STT preloaded` and the overall `Conversation system ready`
+summary; there is no extra preload node to wire. A directed Ada/Taro group
+retains its participants/transcript when autonomous speech goes quiet, so
+player follow-ups use that same group until an explicit stop or participant exit.
 
 That is the complete default graph. `Begin Routed Push To Talk` selects and
 freezes the best ready recipient from view direction, conversational focus,
@@ -68,9 +76,13 @@ The lower-level `Local LLM`, `Local LLM Microphone`, `OnTextDelta`,
 custom routers and audio systems; do not reproduce that plumbing in an ordinary
 starter integration.
 
-Bind `OnToolCall` only when gameplay actions are needed. Validate the
-allow-listed tool name, arguments, authority, distance, and cooldown before
-invoking Unreal behavior, then return the outcome with `Submit Tool Result`.
+Only for gameplay actions, assign a Tool Set on **Local LLM Tool Executor** and
+bind its **On Tool Call** event. Revalidate authority and game conditions before
+invoking the action, then call **Complete Tool Call** or **Reject Tool Call**.
+The ordinary spoken setup needs no tool or event wiring.
+
+In v0.5, **Draft Character** and **Draft World** are optional editor shortcuts,
+not integration steps. Agents can populate the data assets directly.
 
 ## Architectural rules
 
@@ -91,7 +103,7 @@ invoking Unreal behavior, then return the outcome with `Submit Tool Result`.
 - Model, STT, both character sessions, and required voices report ready.
 - Two NPCs retain distinct names, memories, and relationship settings.
 - Push-to-talk produces one final transcript and at most one normal responder.
-- A permitted tool succeeds and an unknown tool is rejected.
+- If tools were added, a permitted tool succeeds and an unknown tool is rejected.
 - A packaged Win64 build runs without Python, developer tools, or network
   access.
 
@@ -105,7 +117,7 @@ running but declined recipient
 selection; it does not by itself mean model loading failed. Check character
 readiness, character sheets, range, camera direction, and ambiguity. Beginning
 with v0.3, the warning lists the rejected candidates and reasons. Use
-`Begin Routed Push To Talk For Character` as a deterministic diagnostic.
+`Begin Push To Talk For Character` as a deterministic diagnostic.
 
 Names such as Taro, Ada, and Dean in walkthroughs are demo characters, not
 assets supplied by the core or companion plug-in. Integrators provide their

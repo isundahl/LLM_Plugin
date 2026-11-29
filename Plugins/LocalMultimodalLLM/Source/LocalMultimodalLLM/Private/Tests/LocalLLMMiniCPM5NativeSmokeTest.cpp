@@ -4,6 +4,8 @@
 #if WITH_DEV_AUTOMATION_TESTS && LOCAL_MULTIMODAL_LLM_WITH_LLAMA
 
 #include "HAL/PlatformProcess.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Inference/InferenceWorker.h"
 #include "Models/LocalLLMModelRegistry.h"
 
@@ -15,7 +17,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 bool FLocalLLMMiniCPM5NativeSmokeTest::RunTest(const FString&)
 {
     FLocalLLMModelInfo ModelInfo;
-    if (!FLocalLLMModelRegistry::FindById(TEXT("minicpm5-1b-q4-k-m"), ModelInfo) || !ModelInfo.bCompatible)
+    FString ModelId = TEXT("minicpm5-1b-q4-k-m");
+    FParse::Value(FCommandLine::Get(), TEXT("LocalLLMMiniCPMModel="), ModelId);
+    if (!FLocalLLMModelRegistry::FindById(ModelId, ModelInfo) || !ModelInfo.bCompatible)
     {
         AddError(FString::Printf(TEXT("MiniCPM5 model is unavailable: %s"), *ModelInfo.Status));
         return false;
