@@ -1,4 +1,4 @@
-# Local Multimodal LLM
+# Local Multimodal LLM — v0.5.0 Beta
 
 Copyright 2026 Ian Sundahl, Volley Studios.
 
@@ -7,9 +7,9 @@ offline character dialogue. It embeds llama.cpp for text generation, exposes
 isolated multi-character sessions, and provides provider-neutral speech input
 and output components.
 
-This source is the `0.5.0-beta` release candidate. Published `0.3.0-beta`
-downloads remain unchanged until the v0.5 release is approved. Begin with the
-[User Guide](Docs/UserGuide.md), then use the
+[Download Starter Core for Unreal Engine 5.8 on Win64](https://downloads.volleyballersvr.com/LocalMultimodalLLM-0.5.0-beta-UE5.8-Fab-Starter-Core-Win64.zip) · [All downloads](#public-v050-beta-archives) · [v0.5 release notes](Docs/ReleaseNotes-0.5.md)
+
+Begin with the [User Guide](Docs/UserGuide.md), then use the
 [Release and Packaging Guide](Docs/Packaging.md) before distributing a build.
 See [v0.3 Release Notes](Docs/ReleaseNotes-0.3.md) for first-run reliability,
 logging, Parakeet v3, and MetaHuman integration changes. The
@@ -19,18 +19,18 @@ Coding agents can use the concise [AI-agent Quick Start](Docs/AIQuickStart.md)
 and [machine-readable integration recipe](Examples/AIIntegration/integration.recipe.json).
 The [Privacy statement](Docs/Privacy.md) describes the offline data boundary.
 
-On the v0.5 development branch, see [character enrichment and automatic lore
-vocabulary](Docs/CharacterEnrichment.md) for the opt-in director/private-memory
-path and the single default-on, conservative lore speech-biasing control.
-Conservative receipt-based personal memory is default-on in development and
-separate from the opt-in creative director. These are not capabilities of the
-published v0.3 Starter archive.
+## Highlights in v0.5
 
-The v0.5 development TTS default is now **Pocket 18.2M REFL**, embedded as a
-native offline DLL. It keeps `pocket-tts`, all four voice IDs, and the existing
-Blueprint/MetaHuman PCM interface. Explicit January ONNX model paths retain the
-legacy adapter. See [Pocket 18.2M migration and validation](Docs/Pocket18M.md).
-Published v0.3 downloads have not been replaced.
+- [Group conversations](Docs/GroupConversations.md) with nearby encounters,
+  bystanders and player interruptions. The optional [scene coordinator](Docs/SceneCoordination.md)
+  selects speakers and can request authored reactions.
+- [Draft Character](Docs/UserGuide.md#draft-a-character-sheet-in-the-editor-v05) and
+  [Draft World](Docs/UserGuide.md#draft-a-world-sheet-in-the-editor-v05) use the local
+  model to suggest editable sheet content before you apply it.
+- [Automatic lore speech biasing and conservative memory](Docs/CharacterEnrichment.md)
+  are on by default. Creative background enrichment is experimental and opt-in.
+- [Native Pocket 18.2M REFL](Docs/Pocket18M.md) retains the `pocket-tts` provider,
+  all four voice IDs and the Blueprint/MetaHuman PCM interface.
 
 ## Included capabilities
 
@@ -60,22 +60,9 @@ actions must remain validated by game code.
 
 ## Quick start
 
-The recommended Starter download combines the Win64 plug-in with a separate,
-preconfigured Starter Model Pack. Installing a different model is not part of
-the normal Quick Start, but publishers and advanced users can omit the model
-pack without modifying the plug-in.
-
-> **Current beta packaging status:** the source checkout contains the native
-> runtimes and manifests. Large model weights live outside Git history, but
-> they are intended to be included in the separately assembled Starter
-> downloads. A release is not a complete Starter download until its redistributable
-> Gemma 4 E2B, Parakeet, and Pocket assets and notices have been assembled and
-> validated. See [Starter Models](Docs/StarterModels.md). Use **Using other
-> models** only when working directly from source or replacing the defaults.
-
-1. Install either **Starter Core** or **Starter NVIDIA** into the Unreal project
-   root. Both include the preconfigured Gemma, Parakeet, and Pocket model pack;
-   Starter NVIDIA additionally includes the CUDA accelerator.
+1. Extract the [Starter Core](#public-v050-beta-archives) plug-in folder into
+   `<Project>/Plugins/` with its models inside. For CUDA or a modular install,
+   see the [archive instructions](#public-v050-beta-archives) below.
 2. Enable **Local Multimodal LLM** and **Audio Capture**, regenerate project
    files if required, and compile the project. A Blueprint-only project still
    needs this one-time compile when installing the source distribution; the
@@ -125,41 +112,35 @@ or images; configure the independent STT/TTS providers when it does not.
 
 ## Download modules and runtime profiles
 
-Release archives are modular. The convenience Starter downloads are assembled
-from the same modules, so users receive a drop-in setup while developers who
-already own compatible models do not have to download several gigabytes.
+The default Starter uses CPU or Vulkan for text and native CPU speech.
+The CUDA 12 add-on accelerates text generation on compatible NVIDIA GPUs.
+The optional [Gemma MTP assistant](Docs/GemmaMtp.md) and vision projector
+are not bundled.
 
-| Module | Contents | Approximate size | Required? |
-| --- | --- | ---: | --- |
-| Plug-in Core | CPU + Vulkan + sherpa-onnx native runtimes | 80.5 MiB | Yes |
-| CUDA 12 accelerator | `ggml-cuda` plus CUDA runtime/cuBLAS DLLs | 922.1 MiB | No |
-| Starter Model Pack | Gemma 4 E2B text, Parakeet STT, Pocket TTS and starter voices | about 3.25 GiB | No; included in Starter downloads |
+### Public v0.5.0-beta archives
 
-**Starter Core** is Plug-in Core plus Starter Model Pack. **Starter NVIDIA** is
-Starter Core plus the CUDA accelerator. A source/plugin-only download contains
-no model weights. The optional MTP and projector files are not in published
-Starter packs. The v0.5 development runtime automatically uses a compatible
-Gemma 4 E2B assistant sidecar for target-verified speculative decoding; see
-[Gemma MTP](Docs/GemmaMtp.md). This has not updated public downloads. Vision remains an
-available development feature for projects that supply and validate their own
-matching projector.
+<a id="public-v030-beta-archives"></a>
 
-### Public v0.3.0-beta archives
+**Still using v0.3?** Use the [archived v0.3 downloads](https://github.com/isundahl/LLM_Plugin/blob/8259f383fa37e9d85e493577b185d78972163e3f/Plugins/LocalMultimodalLLM/README.md#public-v030-beta-archives) for matching add-ons.
 
-- [Fab Starter Core (self-contained)](https://downloads.volleyballersvr.com/LocalMultimodalLLM-0.3.0-beta-UE5.8-Fab-Starter-Core-Win64.zip)
-- [CUDA 12 Accelerator (optional NVIDIA add-on)](https://downloads.volleyballersvr.com/supplementary/v0.3.0-beta/LocalMultimodalLLM-0.3.0-beta-CUDA12-Accelerator-Win64.zip)
-- [Plug-in Core (without model weights)](https://downloads.volleyballersvr.com/supplementary/v0.3.0-beta/LocalMultimodalLLM-0.3.0-beta-UE5.8-Plugin-Core-Win64.zip)
-- [Starter Model Pack (models only)](https://downloads.volleyballersvr.com/supplementary/v0.3.0-beta/LocalMultimodalLLM-0.3.0-beta-Starter-Model-Pack.zip)
-- [MetaHuman Audio Live Link bridge (optional source companion)](https://downloads.volleyballersvr.com/supplementary/v0.3.0-beta/LocalMultimodalLLM-0.3.0-beta-UE5.8-MetaHuman-LiveLink-Bridge-Win64.zip)
-- [Supplementary SHA-256 checksums](https://downloads.volleyballersvr.com/supplementary/v0.3.0-beta/SUPPLEMENTARY_SHA256SUMS.txt)
+- [Starter Core — plug-in, models and four voices (3.27 GiB)](https://downloads.volleyballersvr.com/LocalMultimodalLLM-0.5.0-beta-UE5.8-Fab-Starter-Core-Win64.zip)
+- [CUDA 12 accelerator — optional NVIDIA add-on](https://downloads.volleyballersvr.com/supplementary/v0.5.0-beta/LocalMultimodalLLM-0.5.0-beta-CUDA12-Accelerator-Win64.zip)
+- [Plug-in Core — without model weights](https://downloads.volleyballersvr.com/supplementary/v0.5.0-beta/LocalMultimodalLLM-0.5.0-beta-UE5.8-Plugin-Core-Win64.zip)
+- [Starter Model Pack — models only](https://downloads.volleyballersvr.com/supplementary/v0.5.0-beta/LocalMultimodalLLM-0.5.0-beta-Starter-Model-Pack.zip)
+- [MetaHuman Audio Live Link bridge — optional source companion](https://downloads.volleyballersvr.com/supplementary/v0.5.0-beta/LocalMultimodalLLM-0.5.0-beta-UE5.8-MetaHuman-LiveLink-Bridge-Win64.zip)
+- [Licenses and notices for the Fab-format Starter Core](https://downloads.volleyballersvr.com/supplementary/v0.5.0-beta/LocalMultimodalLLM-0.5.0-beta-Notices.zip)
+- [SHA-256 checksums for all six archives](https://downloads.volleyballersvr.com/supplementary/v0.5.0-beta/SHA256SUMS.txt)
 
-The modular Plug-in Core and Starter Model Pack are alternatives to downloading
-Starter Core, not additional requirements. The CUDA archive is the optional
-accelerator installed over an existing Core or Starter Core layout.
+**Most users only need Starter Core.** Extract its `LocalMultimodalLLM` folder
+into `<Project>/Plugins/`. Keep its bundled `Models` folder inside the plug-in.
+For NVIDIA acceleration, merge the matching CUDA archive's `Plugins` folder
+into the **project root** before rebuilding. The optional MetaHuman bridge
+also extracts at the project root.
 
-**Resolved in v0.2:** Pocket TTS now supports
-`Config.Voices`, per-request voice switching, per-voice prewarming, and a shared
-Pocket model runtime. Existing single-voice Blueprints remain compatible.
+For a modular install instead, extract **Plug-in Core** at the project root
+and copy **Starter Model Pack**'s `Models` and `ModelLicenses` there. Do not
+mix v0.3 and v0.5 files. The Fab-format Starter Core omits separate license
+files; download and retain the notices above for redistribution.
 
 The development checkout retains all backends. Omitting CUDA does not disable
 CPU or Vulkan. See
@@ -212,7 +193,7 @@ respondent. Always-on/VAD capture remains optional.
 - `chatterbox-turbo` is an Editor/Development CUDA sidecar with reference-voice
   cloning. Its Python runtime is not part of the Shipping plug-in payload.
 - Vision is a usable development feature through `Submit Image For Session`
-  and llama.cpp/libmtmd. The v0.3 Starter manifest disables it and Starter
+  and llama.cpp/libmtmd. The v0.5 Starter manifest disables it and Starter
   archives do not stage an `mmproj`; developers must supply an exactly matching
   projector and prepare RGB image data themselves. See
   [Development Vision](Docs/VisionDevelopment.md).
@@ -234,6 +215,7 @@ Third-party components and model assets retain their separate terms.
 ## Documentation
 
 - [User Guide](Docs/UserGuide.md) - complete setup and Blueprint workflow
+- [v0.5 Release Notes](Docs/ReleaseNotes-0.5.md) - nearby dialogue, local drafting, speech and migration
 - [v0.3 Release Notes](Docs/ReleaseNotes-0.3.md) - reliability, speech, and MetaHuman changes
 - [v0.2 Release Notes](Docs/ReleaseNotes-0.2.md) - changes and v0.1 migration notes
 - [Starter Models](Docs/StarterModels.md) - default weights, release layout, and licenses
@@ -247,9 +229,9 @@ Third-party components and model assets retain their separate terms.
 - [Text to Speech](Docs/TextToSpeech.md) - provider contract and performance tiers
 - [Optional MetaHuman Audio Live Link bridge](../LocalMultimodalLLMMetaHuman/README.md) - walkthrough-compatible facial-animation companion
 - [Conversation Routing](Docs/ConversationRouting.md) - multi-character hearing and selection
-- [Experimental v0.5 scene coordination](Docs/SceneCoordination.md) - model-owned responder and listener reactions; development branch only
+- [Experimental v0.5 scene coordination](Docs/SceneCoordination.md) - model-owned responder and listener reactions
 - [v0.5 context/cache defaults](Docs/ContextAndCache.md) - 16K/Q8, compatibility fallback, and measured boundaries
-- [v0.5 persistent native pools](Docs/NativeThreadpools.md) - automatic sleeping worker pools for target and MTP assistant; development branch only
+- [v0.5 persistent native pools](Docs/NativeThreadpools.md) - automatic sleeping worker pools for target and MTP assistant
 - [Maintainer background-director demo](Docs/BackgroundDirector.md) - optional after-speech enrichment, delivered-memory extraction and bounded thinking; not enabled in live dialogue
 - [Experimental live reply lookahead](Docs/LiveLookahead.md) - one provisional next reply during current speech, with confirmed-history and player-interruption gates
 - [Bounded scene text buffers](Docs/SceneBuffers.md) - optional six-entry conditional rehearsal, confirmed delivery only; no future PCM or multi-scene scheduler yet

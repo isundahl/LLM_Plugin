@@ -1,4 +1,4 @@
-# Persistent native inference pools (v0.5 development)
+# Persistent native inference pools (v0.5 Beta)
 
 Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
 

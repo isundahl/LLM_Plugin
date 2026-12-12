@@ -1,4 +1,4 @@
-# Context and KV cache (v0.5 development)
+# Context and KV cache (v0.5 Beta)
 
 Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
 

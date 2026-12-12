@@ -2,7 +2,7 @@
 
 Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
 
-Local `juniper/v0.5` work, not the published v0.3 Starter. This connects the
+Optional in v0.5 Beta. This connects the
 prepared-dialogue primitives to the actual group router, native model worker,
 Pocket synthesis, and procedural audio renderer. It is not a whole-scene script.
 

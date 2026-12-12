@@ -1,8 +1,8 @@
-# Gemma 4 E2B assistant / MTP (v0.5 development)
+# Gemma 4 E2B assistant / MTP (v0.5 Beta)
 
 Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
 
-This branch implements an embedded **draft-mtp** decoder. It does not launch
+The plug-in implements an embedded **draft-mtp** decoder. It does not launch
 llama-server or pass server command-line flags to a DLL. Upstream CLI equivalents
 are `--spec-draft-model <assistant.gguf> --spec-type draft-mtp
 --spec-draft-n-max 3`, not `--assistant`. See the

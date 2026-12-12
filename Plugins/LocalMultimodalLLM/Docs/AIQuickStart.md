@@ -7,8 +7,8 @@ contains the same contract in machine-readable form.
 
 ## Install and compile
 
-1. Prefer the matching **Fab Starter Core** archive. Extract at the project
-   root and verify `<Project>/Plugins/LocalMultimodalLLM/LocalMultimodalLLM.uplugin`
+1. Prefer the matching **Fab Starter Core** archive. Extract under
+   `<Project>/Plugins/` and verify `<Project>/Plugins/LocalMultimodalLLM/LocalMultimodalLLM.uplugin`
    exists. Keep model and native files at their archive-relative paths.
 2. Enable **Local Multimodal LLM** and **Audio Capture**.
 3. Regenerate project files and compile the project once. Do not define native
@@ -18,8 +18,7 @@ Fab Starter Core is self-contained; no clone or Git LFS is required. GitHub
 is useful for inspecting the APIs and recipe. If building from a clone,
 hydrate the native libraries with `git lfs pull` and supply the **matching**
 model assets from [Starter Models](StarterModels.md). LFS pointers are not
-usable DLLs or import libraries. Do not mix a published v0.3 pack with the
-v0.5 development defaults without checking the model layout.
+usable DLLs or import libraries. Use the matching v0.5 Starter Model Pack for v0.5 source.
 
 The assembled Starter package supplies working Gemma, Parakeet STT, and Pocket
 TTS defaults in code. No `DefaultGame.ini` entries are required for this path.
@@ -49,7 +48,7 @@ input graph must call the router functions. Automatic targeting uses Player
 custom-camera projects, assign the router's **Attention Source Actor**
 explicitly to the intended camera/head actor.
 
-On v0.5 development the router also preloads STT automatically. Wait for
+In v0.5 the router also preloads STT automatically. Wait for
 `Conversation STT preloaded` and the overall `Conversation system ready`
 summary; there is no extra preload node to wire. A directed Ada/Taro group
 retains its participants/transcript when autonomous speech goes quiet, so

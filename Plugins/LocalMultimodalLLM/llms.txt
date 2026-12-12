@@ -11,6 +11,7 @@ runtimes, models, and voices retain their own terms.
 
 ## Agent entry points
 
+- v0.5 release notes and migration: Docs/ReleaseNotes-0.5.md
 - Minimal integration: Docs/AIQuickStart.md
 - Machine-readable recipe: Examples/AIIntegration/integration.recipe.json
 - Human user guide: Docs/UserGuide.md
@@ -27,5 +28,5 @@ runtimes, models, and voices retain their own terms.
 
 - Text: Gemma 4 E2B IT QAT, model ID `gemma-4-e2b-it-qat`
 - STT: Parakeet through native sherpa-onnx
-- TTS: Pocket TTS through native sherpa-onnx
+- TTS: Pocket 18.2M REFL through the embedded native CPU runtime
 - Runtime backends: CPU and Vulkan; CUDA is an optional separate accelerator

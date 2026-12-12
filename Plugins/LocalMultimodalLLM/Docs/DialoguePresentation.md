@@ -1,16 +1,13 @@
-# v0.5 development: dialogue presentation and memory
+# v0.5: dialogue presentation and memory
 
 Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
 
-This advanced path is under development on `juniper/v0.5`. The v0.3 starter
-workflow still uses streamed generation and automatic character speech.
-The router now coordinates push-to-talk interruption. Automatic segment-level
-renderer receipts are available through the opt-in path below; neither this
-branch nor its experimental workflow has been published as a release.
-
-The first [group conversation scheduler](GroupConversations.md) uses this
-presentation path automatically for its bounded tool-free NPC turns. It does
-not yet implement advance preparation of multiple future turns.
+Ordinary dialogue still uses streamed generation and automatic speech.
+The router coordinates push-to-talk interruption. Segment-level renderer
+receipts are available through the opt-in presentation path below.
+[Group conversations](GroupConversations.md) use that path automatically
+for tool-free NPC turns. See [lookahead](LiveLookahead.md) for optional
+advance preparation and [scene buffers](SceneBuffers.md) for its limits.
 
 ## Router setup and interruption
 

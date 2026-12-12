@@ -53,7 +53,7 @@ Model weights and provider-specific licenses remain the responsibility of the
 shipping project.
 
 The published v0.3 package uses greedy Parakeet decoding without hotwords.
-The v0.5 development branch has one default-on **Automatic Lore Speech Biasing**
+v0.5 has one default-on **Automatic Lore Speech Biasing**
 setting: it collects a bounded session-scoped name/lore shortlist and uses native
 modified-beam hotwords when matching `bpe.vocab` is present. Missing vocabulary
 warns and falls back to ordinary transcription. No LLM invents terms or rewrites

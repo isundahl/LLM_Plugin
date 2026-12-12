@@ -1,9 +1,8 @@
-# Delivered-turn caching and bounded decisions (v0.5 development)
+# Delivered-turn caching and bounded decisions (v0.5 Beta)
 
 Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
 
-October 12, 2026. This changes the native cache path on `juniper/v0.5`, not the
-published v0.3 package. Gemma remains the default; no new weights or runtime
+v0.5 updates the native cache path. Gemma remains the default; no new weights or runtime
 libraries are required. There are no new normal Blueprint settings.
 
 ## What is retained

@@ -1,16 +1,16 @@
 # Local Multimodal LLM Starter Model Pack
 
-This optional model-only package accompanies Local Multimodal LLM 0.3.0-beta
+This optional model-only package accompanies Local Multimodal LLM 0.5.0-beta
 for Unreal Engine 5.8 on Win64. It contains the preconfigured default model
 stack:
 
 - Gemma 4 E2B IT QAT `UD-Q4_K_XL` for local text generation
 - Parakeet TDT 0.6B v3 INT8 for multilingual local speech recognition
-- Pocket TTS INT8 for local speech synthesis
+- Pocket TTS 18.2M REFL for local speech synthesis (native CPU runtime)
 
 The four CC0 Pocket voice references ship with the plug-in itself, so they are
-not duplicated here. Most users should download **Starter Core** or **Starter
-NVIDIA**, which already combine this model pack with the plug-in and voices.
+not duplicated here. Most users should download **Starter Core**, which already
+combines this model pack with the plug-in and voices.
 
 ## Install
 

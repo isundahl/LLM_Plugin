@@ -2,7 +2,7 @@
 
 Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
 
-Development `juniper/v0.5` only, not in the published v0.3 download.
+Experimental and opt-in in v0.5 Beta.
 
 ## Setup
 

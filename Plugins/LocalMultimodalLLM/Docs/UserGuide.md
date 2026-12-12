@@ -1,10 +1,9 @@
 # Local Multimodal LLM user guide
 
-v0.5 development additions: [background character enrichment and automatic lore
+[v0.5 release notes and migration](ReleaseNotes-0.5.md) · [background character enrichment and automatic lore
 vocabulary](CharacterEnrichment.md). Creative enrichment is opt-in; conservative
 delivered-personal-quote retention is default-on and separate. Automatic lore speech
-biasing is default-on in development. Published v0.3 downloads are unchanged.
-The development TTS default is [native Pocket 18.2M REFL](Pocket18M.md), with
+biasing is on by default. The Starter TTS default is [native Pocket 18.2M REFL](Pocket18M.md), with
 the same voice IDs, character components and PCM/lip-sync integration.
 
 Local Multimodal LLM is copyright 2026 Ian Sundahl, Volley Studios, and is
@@ -17,15 +16,11 @@ shared local model and creates an isolated session for every assigned character
 sheet. Custom models, tools, relationship evaluation, and advanced routing
 build on that working speech chain.
 
-The complete release is intended to supply preconfigured starter models. Large
-weights are not stored in Git history, so a source checkout by itself is not a
-Starter download. The separately assembled Starter Core and Starter NVIDIA
-archives include the tested Gemma 4 E2B, Parakeet, and Pocket assets at their
-preconfigured project paths.
-Developers only need **Use a custom model** when building directly from source
-or replacing those defaults. See [Starter Models](StarterModels.md).
+The [Starter Core download](../README.md#public-v050-beta-archives) supplies the
+preconfigured Gemma 4 E2B, Parakeet and Pocket assets. GitHub source archives
+do not contain model weights. See [Starter Models](StarterModels.md).
 
-## 1. Current v0.3 scope
+## 1. Current v0.5 scope
 
 Available now:
 
@@ -50,18 +45,18 @@ Important boundaries:
 
 - Only one primary LLM is loaded at a time. Its worker serializes inference requests, while each character keeps independent state.
 - Consecutive turns reuse the common evaluated prompt prefix. Switching characters lazily saves the outgoing llama sequence state to system RAM and restores the incoming character's state.
-- Native Pocket TTS is available through the packaged sherpa-onnx runtime. The
+- Pocket 18.2M uses the embedded native CPU runtime. The
   Starter downloads supply the approved Pocket model and four CC0 starter
   reference voices; a source-only checkout requires the model separately.
 - NeuTTS-2E and Chatterbox use persistent Python sidecars for
   Editor/Development evaluation. They are intentionally unavailable in
   Shipping builds; NeuTTS-2E is CPU-based with four fixed speakers, while
   Chatterbox is a heavier CUDA/reference-cloning option.
-- Published v0.3 Starter archives do not include MTP. The v0.5 development
+- Starter Core does not include MTP weights. The v0.5
   runtime enables target-verified Gemma 4 E2B MTP when the matching assistant
   sidecar is available; missing/incompatible assistants retain ordinary decoding.
   See [Gemma MTP](GemmaMtp.md). Reasoning/thinking remains separately disabled.
-- The v0.3 Starter profile uses Parakeet v3 for speech input. Vision is available as
+- The v0.5 Starter profile uses Parakeet v3 for speech input. Vision is available as
   a development feature through `Submit Image For Session` and libmtmd, but it
   requires a custom vision-capable manifest and matching projector. The
   default Gemma Starter manifest disables projector loading.
@@ -72,10 +67,11 @@ Important boundaries:
 
 ## 2. Enable and configure the plugin
 
-For this project, the plugin is already enabled. In another project:
-
-1. Install Starter Core or Starter NVIDIA into the project root, or copy
-   `LocalMultimodalLLM` into `<Project>/Plugins/` when developing from source.
+1. Extract Starter Core into `<Project>/Plugins/`. Verify the path is
+   `<Project>/Plugins/LocalMultimodalLLM/LocalMultimodalLLM.uplugin`.
+   Keep `Models` inside that plug-in. Optional CUDA and MetaHuman
+   overlays instead start at the project root. See the
+   [modular install](StarterModels.md#bundle-layout) if using source.
 2. Enable **Local Multimodal LLM** and its **Audio Capture** dependency under **Edit > Plugins**.
 3. Restart the editor and rebuild the project when prompted.
 4. When using an assembled Starter package, keep the supplied Gemma,
@@ -90,7 +86,7 @@ Reasoning control is model-aware. A reasoning-capable manifest supplies
 the plugin does not inject Qwen/MiniCPM control text into unrelated models.
 `Max Generated Tokens` limits output but does not disable reasoning by itself.
 
-On the v0.5 development branch, new load configurations use **16K context and
+In v0.5, new load configurations use **16K context and
 Q8 K/V cache**, with explicit F16/backend compatibility fallback. Existing
 manifests' explicit context sizes are preserved. The maintained Starter
 manifest uses 16K/Q8; older published downloads have not changed. See
@@ -164,7 +160,7 @@ unseen surroundings. Keep `bAllowUnsupportedWorldSpeculation` disabled for
 grounded game characters. Enable it only for a design that deliberately wants
 clearly labeled in-character guesses.
 
-The v0.5 development grounding path distinguishes **said**, **intended** and
+The v0.5 grounding path distinguishes **said**, **intended** and
 **game-confirmed**. Hearing “I will inspect the bridge” does not complete an
 inspection, and even “I inspected it” is an attributed claim until gameplay
 confirms it. Failed tool attempts are not successful actions; an unknown status
@@ -238,7 +234,7 @@ or on one persistent dialogue-manager actor:
 3. Leave **Auto Load Default Model**, **Auto Discover Characters**, and
    **Auto Queue Character Speech** enabled.
 
-On v0.5 development, the router automatically preloads the configured STT
+In v0.5, the router automatically preloads the configured STT
 provider during BeginPlay. Native Parakeet also decodes one private one-second
 silent warmup stream; it publishes no transcript and never opens the microphone.
 The `Conversation STT preloaded` event log confirms completion, and the overall
@@ -325,10 +321,9 @@ separate primary model for every NPC.
 boundaries. Lifecycle events such as `ModelLoaded`, `SessionCreated`, and
 `TurnCompleted` are not generated dialogue.
 
-The `juniper/v0.5` development branch also has an opt-in
+v0.5 also has an opt-in
 [dialogue presentation API](DialoguePresentation.md) for preparing a tool-free
-reply and committing only its explicitly acknowledged presented prefix. It is
-not part of the released v0.3 starter workflow. On that development branch,
+reply and committing only its explicitly acknowledged presented prefix.
 **Interrupt On Push To Talk** defaults to true. With the default **Use Soft
 Interruption**, pressing V opens capture without cutting the NPC off; sustained
 player microphone activity coordinates inference/audio/facial cancellation.
@@ -343,10 +338,10 @@ adds conservative renderer-confirmed segment receipts for tool-free dialogue;
 it is off by default pending live acceptance testing. Ordinary streamed
 dialogue can be stopped but its already committed history is not shortened.
 
-### Embodied actions in the MetaHuman demo
+### Group conversations and scene coordination
 
-For the local `juniper/v0.5` branch, see [Experimental group conversations](GroupConversations.md).
-The branch also retains [verified committed cache prefixes across delivered
+See [Experimental group conversations](GroupConversations.md).
+v0.5 also retains [verified committed cache prefixes across delivered
 turns](SharedContextCaching.md), with no additional Blueprint nodes or settings.
 The [opt-in scene coordinator](SceneCoordination.md) now uses the loaded model
 to select responders, wait/end, and authored listener reactions. It remains
@@ -387,8 +382,9 @@ off it uses bounded round-robin; with it on, model-owned choices. Both use
  for setup and limits. Advanced **Group Buffered Turns** can optionally extend a
  directed group to a bounded text-only branch of up to six entries; it stops at
  Player/End or authored reactions. See [scene buffers](SceneBuffers.md). Whole-scene
- PCM prebuffering and multiple concurrent scenes are not implemented. These development
- features are not part of the published v0.3 Starter download.
+ PCM prebuffering and multiple concurrent scenes are not implemented.
+
+### Embodied actions in the MetaHuman demo
 
 The showcase coordinator can execute the safe starter tool set without a large Blueprint graph. Enable **Safe Embodied Tools**, add only game-approved actors to **Approved Action Targets**, and assign optional speaking and gesture animations in each character entry. The model receives fixed schemas, never Unreal object paths or function names. Unreal rechecks the session, target, range, collision, busy state, and animation allow-list before acting, then returns the actual result to the model.
 
@@ -628,7 +624,7 @@ selection without reloading model weights. `Prewarm Voice By Id` and
 `Get Configured Voice Ids` remain available to custom integrations. The four
 bundled Pocket IDs resolve their included WAV files automatically.
 
-On the v0.5 branch, complete sentences are separated before clause splitting,
+In v0.5, complete sentences are separated before clause splitting,
 so a request cannot contain one complete sentence plus a dangling next-sentence
 prefix. Pocket adds an end cue only to its synthesized text, not subtitles or
 presentation receipts. Edge dialogue quotes are stripped only from synthesis;

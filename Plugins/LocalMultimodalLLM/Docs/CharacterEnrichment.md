@@ -2,7 +2,7 @@
 
 Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
 
-Development-branch integration, not a published Starter update.
+Included in v0.5 Beta.
 
 ## Defaults and setup
 

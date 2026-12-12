@@ -2,7 +2,7 @@
 
 Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
 
-Available locally on `juniper/v0.5`; not in the published v0.3 Starter package.
+Included in v0.5 Beta.
 The baseline is the bounded group scheduler. Advanced **Use Group Reply
 Lookahead** now opts into [native one-reply-ahead text preparation](LiveLookahead.md),
 not multi-turn scripting or speculative PCM buffering.
@@ -35,7 +35,7 @@ and session readiness. Its boolean return means the group was accepted, not
 that generation/TTS has succeeded. Use **Get Group Conversation State** or
 **On Group Conversation Changed** to inspect active speaker, completed turns,
 conversation ID, and stop reason. **Stop Group Conversation** ends it explicitly.
-On the v0.5 development branch, **Auto Start Nearby Conversations** is on by
+In v0.5, **Auto Start Nearby Conversations** is on by
 default. Turn it off on the router to exercise only the manual G-key scene.
 Two nearby ready NPCs must notice each other. By default, a passing pair
 gets one short, localized greeting without starting a group or changing
@@ -152,7 +152,7 @@ and 4096 concurrently retained entries. A failed batch adds no observations.
 
 This is shared **delivered-text storage and provenance**, not shared private
 character context or globally shared GPU KV pages. Prompt rendering still
-uses each session's heard view. On the v0.5 development branch, delivered
+uses each session's heard view. In v0.5, delivered
 receipts and heard entries retain a token-verified committed prefix rather than
 clearing the whole session cache. See [delivered-turn caching](SharedContextCaching.md)
 for native measurements, interruption safety, and remaining live-test boundaries.

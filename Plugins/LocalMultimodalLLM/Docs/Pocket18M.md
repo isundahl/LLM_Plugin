@@ -1,4 +1,4 @@
-# Pocket 18.2M: v0.5 development default
+# Pocket 18.2M: v0.5 default
 
 The stable provider remains **pocket-tts**. New settings and the showcase Starter
 preset use `Models/PocketTTS/english_18m_refl_2026-10`. No Blueprint graph changes,

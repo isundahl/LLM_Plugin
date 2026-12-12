@@ -16,6 +16,7 @@ Requested credit: Local Multimodal LLM created by Ian Sundahl and Volley Studios
 - Plugin overview and Quick Start: Plugins/LocalMultimodalLLM/README.md
 - Complete integration guide: Plugins/LocalMultimodalLLM/Docs/UserGuide.md
 - v0.2 changes and migration: Plugins/LocalMultimodalLLM/Docs/ReleaseNotes-0.2.md
+- v0.5 release notes and migration: Plugins/LocalMultimodalLLM/Docs/ReleaseNotes-0.5.md
 - v0.3 reliability and integration changes: Plugins/LocalMultimodalLLM/Docs/ReleaseNotes-0.3.md
 - Starter packages and model manifests: Plugins/LocalMultimodalLLM/Docs/StarterModels.md
 - Shipping and packaging: Plugins/LocalMultimodalLLM/Docs/Packaging.md
@@ -43,7 +44,8 @@ Requested credit: Local Multimodal LLM created by Ian Sundahl and Volley Studios
 
 ## Integration summary
 
-Install Starter Core or Starter NVIDIA at the project root, enable Local
+Extract v0.5 Starter Core under <Project>/Plugins/ with its Models folder intact.
+Merge the optional v0.5 CUDA overlay at the project root. Enable Local
 Multimodal LLM and Audio Capture, compile once, add one conversation router and
 one Local LLM Character component per NPC, then connect push-to-talk to the two
 routed input nodes. Registration, sessions, and default TTS are automatic. The

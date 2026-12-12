@@ -157,7 +157,7 @@ Keep a native runtime in its own optional Unreal module. That module should own 
 
 ## Pocket TTS provider
 
-`pocket-tts` remains the stable provider ID. The v0.5 development default is
+`pocket-tts` remains the stable provider ID. The v0.5 default is
 `Models/PocketTTS/english_18m_refl_2026-10`, containing `model.safetensors` and
 `tokenizer.model`. The model uses INT8 inference through the bundled native DLL;
 its source safetensors are not an INT8 ONNX export. The following legacy path
