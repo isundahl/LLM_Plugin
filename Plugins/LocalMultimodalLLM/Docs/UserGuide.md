@@ -6,7 +6,7 @@ delivered-personal-quote retention is default-on and separate. Automatic lore sp
 biasing is on by default. The Starter TTS default is [native Pocket 18.2M REFL](Pocket18M.md), with
 the same voice IDs, character components and PCM/lip-sync integration.
 
-Local Multimodal LLM is copyright 2026 Ian Sundahl, Volley Studios, and is
+Local Multimodal LLM is copyright 2026 Ian Sundahl, VolleyWorks Studios, and is
 licensed under Apache License 2.0. See the plug-in `LICENSE` and `NOTICE` files.
 
 This guide covers the plugin as a reusable Unreal Engine system. The normal

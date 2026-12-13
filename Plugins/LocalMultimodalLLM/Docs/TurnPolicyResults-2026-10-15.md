@@ -1,6 +1,6 @@
 # Next-speaker and Player-floor checks — 2026-10-15
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 Local `juniper/v0.5` work; not a published Starter update. Setup and exact rules:
 [Scene Coordination](SceneCoordination.md#next-speaker-eligibility-and-spatial-cues).

@@ -1,6 +1,6 @@
 # Q8 / 16K and grounding follow-up — 2026-10-16
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 Development branch only. No commit, push, native-library replacement, archive
 publication or upload is part of this change. Existing published v0.3 packages

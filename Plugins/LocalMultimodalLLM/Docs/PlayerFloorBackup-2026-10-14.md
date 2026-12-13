@@ -1,6 +1,6 @@
 # Player-floor and delayed backup integration
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 Local `juniper/v0.5` implementation; not a published release. Setup and behavior
 are in [Scene Coordination](SceneCoordination.md#player-floor-with-an-optional-silence-backup-v05-development).

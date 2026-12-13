@@ -2,7 +2,7 @@
 
 Local Multimodal LLM is designed for private, offline execution. The plug-in
 does not send prompts, microphone audio, generated dialogue, character memory,
-model telemetry, or personal information to Ian Sundahl or Volley Studios.
+model telemetry, or personal information to Ian Sundahl or VolleyWorks Studios.
 The included Starter stack does not require an online account or network
 service at runtime.
 

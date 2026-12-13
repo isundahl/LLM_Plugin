@@ -1,4 +1,4 @@
-// Copyright 2026 Ian Sundahl, Volley Studios. SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Ian Sundahl, VolleyWorks Studios. SPDX-License-Identifier: Apache-2.0
 #include "LocalLLMConversationRouterComponent.h"
 #include "Dialogue/LocalLLMConversationDiagnostics.h"
 #include "Dialogue/LocalLLMSceneHandoff.h"

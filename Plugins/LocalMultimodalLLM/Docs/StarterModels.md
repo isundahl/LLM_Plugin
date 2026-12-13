@@ -1,6 +1,6 @@
 # Starter models and release layout
 
-The plug-in itself is copyright 2026 Ian Sundahl, Volley Studios, under Apache
+The plug-in itself is copyright 2026 Ian Sundahl, VolleyWorks Studios, under Apache
 License 2.0. Model, voice, and native-runtime assets retain the independent
 terms listed below.
 

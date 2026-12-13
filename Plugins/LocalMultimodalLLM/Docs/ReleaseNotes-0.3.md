@@ -1,6 +1,6 @@
 # Local Multimodal LLM 0.3.0-beta release notes
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache License 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache License 2.0.
 
 v0.3 is a compatibility-preserving first-run reliability release. The default
 router/character Blueprint architecture introduced in v0.2 remains unchanged.

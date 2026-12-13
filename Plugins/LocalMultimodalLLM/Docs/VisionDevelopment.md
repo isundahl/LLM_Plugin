@@ -1,6 +1,6 @@
 # Development vision input
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 Vision is a usable **development feature** in Local Multimodal LLM. The plug-in
 exposes `Submit Image For Session` to Blueprint and C++, then evaluates the

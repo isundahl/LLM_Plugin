@@ -1,4 +1,4 @@
-// Copyright 2026 Ian Sundahl, Volley Studios. SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Ian Sundahl, VolleyWorks Studios. SPDX-License-Identifier: Apache-2.0
 // Included inside FLlamaCppBackend. One loaded model; no second resident brain.
     virtual bool EnrichCharacter(const FGuid& SessionId,const FGuid& RequestId,bool bRetainMemory=true,bool bGenerateBrief=true) override
     {

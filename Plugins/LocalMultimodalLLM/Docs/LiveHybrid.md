@@ -1,6 +1,6 @@
 # Live presentation-first scene decisions
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 This integrates the selected [factored hybrid](FactoredDirectorProfile-2026-10-14.md)
 into `juniper/v0.5`. It does not publish a new Starter package or enable groups

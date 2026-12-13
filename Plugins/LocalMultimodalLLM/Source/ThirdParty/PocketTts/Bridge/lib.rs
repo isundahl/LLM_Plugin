@@ -1,4 +1,4 @@
-// Copyright 2026 Ian Sundahl, Volley Studios. SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Ian Sundahl, VolleyWorks Studios. SPDX-License-Identifier: Apache-2.0
 // Thin, local-files-only ABI around Kyutai Pocket v4.0.1 (MIT).
 // Upstream modules are prepared by BuildPocketRuntime.ps1, not handwritten replicas.
 mod audio;

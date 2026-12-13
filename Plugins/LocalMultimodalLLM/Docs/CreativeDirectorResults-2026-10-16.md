@@ -1,6 +1,6 @@
 # Creative director probe — 2026-10-16
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 ## What changed from the earlier experiment
 

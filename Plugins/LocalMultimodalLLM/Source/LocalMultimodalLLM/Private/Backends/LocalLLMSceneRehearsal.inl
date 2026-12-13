@@ -1,4 +1,4 @@
-// Copyright 2026 Ian Sundahl, Volley Studios. SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Ian Sundahl, VolleyWorks Studios. SPDX-License-Identifier: Apache-2.0
 // Included inside FLlamaCppBackend. All operations run on the one inference worker.
 virtual bool SupportsSceneRehearsal() const override { return true; }
 virtual void RehearseScene(const FLocalLLMSceneRequest& Input,const FGuid& BufferId,

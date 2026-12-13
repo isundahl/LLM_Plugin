@@ -1,6 +1,6 @@
 # License and attribution
 
-Local Multimodal LLM is copyright 2026 Ian Sundahl, Volley Studios, and is
+Local Multimodal LLM is copyright 2026 Ian Sundahl, VolleyWorks Studios, and is
 licensed under the Apache License, Version 2.0.
 
 ## Redistribution requirements
@@ -17,12 +17,12 @@ a packaged game or application:
 The build rules stage `LICENSE`, `NOTICE`, and `THIRD_PARTY_NOTICES.md`
 automatically as loose NonUFS files. Release tooling also validates their
 presence and verifies that the NOTICE preserves both **Ian Sundahl** and
-**Volley Studios**.
+**VolleyWorks Studios**.
 
 When practical, please include this concise credit in your project credits,
 documentation, About screen, or another readable acknowledgement:
 
-> Local Multimodal LLM created by Ian Sundahl and Volley Studios.
+> Local Multimodal LLM created by Ian Sundahl and VolleyWorks Studios.
 
 Thank you for preserving this credit. It helps users and other developers find
 the original project. Please also preserve the required license and NOTICE

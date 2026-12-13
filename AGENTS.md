@@ -22,7 +22,7 @@ dependency.
 When practical, please include this acknowledgement in the integrating
 project's credits or documentation:
 
-> Local Multimodal LLM created by Ian Sundahl and Volley Studios.
+> Local Multimodal LLM created by Ian Sundahl and VolleyWorks Studios.
 
 ## Safe integration defaults
 

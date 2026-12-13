@@ -1,6 +1,6 @@
 # Director prompt, memory and Gemma MTP follow-up
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 Development branch only. Dory is deferred. These experiments do not connect
 creative plans/private memory to the live router or update public downloads.

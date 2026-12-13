@@ -1,6 +1,6 @@
 # Experimental model-owned scene coordination
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 Included as an opt-in feature in v0.5 Beta.
 This is a bounded next-turn director, not a whole-scene writer or a release-qualified
