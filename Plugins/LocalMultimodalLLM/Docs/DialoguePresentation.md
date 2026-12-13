@@ -1,6 +1,6 @@
 # v0.5: dialogue presentation and memory
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 Ordinary dialogue still uses streamed generation and automatic speech.
 The router coordinates push-to-talk interruption. Segment-level renderer

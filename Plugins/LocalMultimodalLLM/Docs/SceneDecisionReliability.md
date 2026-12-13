@@ -11,7 +11,7 @@ recurrent state currently falls back to full prompt resets. No MTP decoding is
 executed by this path. New reports expose evaluation/reset/token counters and a
 renamed-character control, and explicitly mark the reserved split as non-blind.
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 This changes only the opt-in scene coordinator. It does not change the Starter
 model, ordinary v0.3 routing, native binaries, or release status.

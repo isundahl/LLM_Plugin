@@ -4,7 +4,7 @@ Historical offline experiment. The later [native live integration](LiveLookahead
 implements the matching-parent/discard/one-slot path. Boundaries and results below
 describe the simulation as it ran, not the current opt-in router or real audio.
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 Maintainer-only v0.5 prototype. The live router still waits for delivered-history
 acknowledgement before generating the next turn. This test does not change that

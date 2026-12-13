@@ -1,6 +1,6 @@
 # v0.5 enrichment integration qualification — October 17, 2026
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 Local development results, not a release declaration. Setup and limits are in
 [Character Enrichment](CharacterEnrichment.md).

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "Local Multimodal LLM minimal spoken character",
-  "maintainer": "Ian Sundahl / Volley Studios",
+  "maintainer": "Ian Sundahl / VolleyWorks Studios",
   "repository": "https://github.com/isundahl/LLM_Plugin",
   "compatibility": {
     "unrealEngine": "5.8",

@@ -36,4 +36,4 @@ The Fab Starter Core archive already includes the approved model files in
 When practical, please include this acknowledgement in credits or
 documentation:
 
-> Local Multimodal LLM created by Ian Sundahl and Volley Studios.
+> Local Multimodal LLM created by Ian Sundahl and VolleyWorks Studios.

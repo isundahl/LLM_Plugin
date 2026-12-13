@@ -1,6 +1,6 @@
 # Background director demo — 2026-10-17
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 ## Outcome
 

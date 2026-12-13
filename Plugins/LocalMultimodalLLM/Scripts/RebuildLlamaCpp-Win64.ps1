@@ -103,7 +103,7 @@ Get-ChildItem -LiteralPath "$Source/ggml/include" -Filter '*.h' | Copy-Item -Des
 Get-ChildItem -LiteralPath "$Source/include" -Filter '*.h' | Copy-Item -Destination "$Stage/Include"
 Copy-Item -LiteralPath "$Source/tools/mtmd/mtmd.h", "$Source/tools/mtmd/mtmd-helper.h" -Destination "$Stage/Include"
 foreach ($Header in Get-ChildItem -LiteralPath "$Stage/Include" -Filter '*.h') {
-    $Notice = "// Copyright notices remain governed by the upstream license; distributed by Volley Studios, 2026.`n"
+    $Notice = "// Copyright notices remain governed by the upstream license; distributed by VolleyWorks Studios, 2026.`n"
     [IO.File]::WriteAllText($Header.FullName, $Notice + [IO.File]::ReadAllText($Header.FullName), [Text.UTF8Encoding]::new($false))
 }
 Get-ChildItem -LiteralPath "$Build/bin" -Filter '*.dll' |

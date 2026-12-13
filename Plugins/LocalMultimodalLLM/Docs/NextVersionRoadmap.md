@@ -1,6 +1,6 @@
 # Post-v1 expansion and refinement roadmap
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 This roadmap deliberately prioritizes reliability and a small core over accumulating providers and features. Complete the release gate before adding broad new capability.
 

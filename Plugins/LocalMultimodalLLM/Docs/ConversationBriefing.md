@@ -1,6 +1,6 @@
 # Pre-conversation briefing experiment (v0.5 development)
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 **Historical experiment, superseded:** the intended design is now the
 [free-form creative director](CreativeDirector.md), not fact-ID selection.

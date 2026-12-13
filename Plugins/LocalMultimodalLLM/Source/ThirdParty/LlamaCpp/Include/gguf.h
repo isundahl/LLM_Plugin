@@ -1,4 +1,4 @@
-// Copyright notices remain governed by the upstream license; distributed by Volley Studios, 2026.
+// Copyright notices remain governed by the upstream license; distributed by VolleyWorks Studios, 2026.
 // This file contains functionality related to "GGUF" files, the binary file format used by ggml.
 // GGUF files have the following structure:
 //

@@ -60,8 +60,8 @@ if (Test-Path -LiteralPath $noticePath -PathType Leaf) {
     if ($noticeText -notmatch [regex]::Escape("Ian Sundahl")) {
         $errors.Add("NOTICE does not preserve the Ian Sundahl attribution")
     }
-    if ($noticeText -notmatch [regex]::Escape("Volley Studios")) {
-        $errors.Add("NOTICE does not preserve the Volley Studios attribution")
+    if ($noticeText -notmatch [regex]::Escape("VolleyWorks Studios")) {
+        $errors.Add("NOTICE does not preserve the VolleyWorks Studios attribution")
     }
 }
 
@@ -69,8 +69,8 @@ $descriptorPath = Join-Path $plugin "LocalMultimodalLLM.uplugin"
 if (Test-Path -LiteralPath $descriptorPath -PathType Leaf) {
     $descriptorText = Get-Content -LiteralPath $descriptorPath -Raw
     if ($descriptorText -notmatch [regex]::Escape("Ian Sundahl") -or
-        $descriptorText -notmatch [regex]::Escape("Volley Studios")) {
-        $errors.Add("Plug-in metadata does not identify Ian Sundahl and Volley Studios")
+        $descriptorText -notmatch [regex]::Escape("VolleyWorks Studios")) {
+        $errors.Add("Plug-in metadata does not identify Ian Sundahl and VolleyWorks Studios")
     }
     try {
         $descriptor = $descriptorText | ConvertFrom-Json
@@ -159,7 +159,7 @@ $codeFiles = Get-ChildItem -LiteralPath (Join-Path $plugin "Source") -File -Recu
     Where-Object { $_.Name -match '\.(h|hpp|c|cc|cpp|cs)$' }
 foreach ($file in $codeFiles) {
     $firstLine = Get-Content -LiteralPath $file.FullName -TotalCount 1
-    if ($firstLine -notmatch "Volley Studios" -or $firstLine -notmatch "2026") {
+    if ($firstLine -notmatch "VolleyWorks Studios" -or $firstLine -notmatch "2026") {
         $errors.Add("Source file is missing the publisher/year notice on its first line: $($file.FullName.Substring($plugin.Length + 1))")
     }
 }

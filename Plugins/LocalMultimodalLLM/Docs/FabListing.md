@@ -7,7 +7,7 @@ only the fields marked `TODO` after the publisher account is approved.
 
 **Title:** Local Multimodal LLM
 
-**Publisher:** Volley Studios
+**Publisher:** VolleyWorks Studios
 
 **Category:** Tools & Plugins
 

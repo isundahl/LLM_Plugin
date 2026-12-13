@@ -1,6 +1,6 @@
 # Text-to-speech providers
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 Text-to-speech is exposed through `ULocalLLMTextToSpeechComponent`. The component owns synthesis lifecycle, background execution, cancellation, Blueprint events, and an optional actor-attached playback route; a registered provider owns model loading and PCM generation.
 

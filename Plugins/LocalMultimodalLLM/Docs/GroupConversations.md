@@ -1,6 +1,6 @@
 # Experimental v0.5 group conversations
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 Included in v0.5 Beta.
 The baseline is the bounded group scheduler. Advanced **Use Group Reply

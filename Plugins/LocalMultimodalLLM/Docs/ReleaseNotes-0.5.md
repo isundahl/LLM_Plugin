@@ -72,5 +72,5 @@ the demo map, MetaHumans or reaction assets. Keep the matching license and
 notice files with redistributed builds. See the [User Guide](UserGuide.md)
 and [packaging guide](Packaging.md).
 
-Copyright 2026 Ian Sundahl, Volley Studios. Original code and documentation:
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Original code and documentation:
 Apache License 2.0. Third-party assets retain their own terms.

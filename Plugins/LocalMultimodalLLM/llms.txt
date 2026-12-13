@@ -4,7 +4,7 @@
 > dialogue, GGUF inference, speech recognition, speech synthesis,
 > multi-character memory, dialogue routing, and constrained Unreal actions.
 
-Maintainer: Ian Sundahl / Volley Studios
+Maintainer: Ian Sundahl / VolleyWorks Studios
 Repository: https://github.com/isundahl/LLM_Plugin
 License: Apache-2.0 for original code and documentation; bundled third-party
 runtimes, models, and voices retain their own terms.

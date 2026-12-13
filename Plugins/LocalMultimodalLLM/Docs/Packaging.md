@@ -20,12 +20,12 @@ normal source and direct-download distributions:
 Use `AssembleFabStarterCore.ps1` for that artifact. Do not manually remove
 notices from the public source repository or from non-Fab release profiles.
 
-Local Multimodal LLM is copyright 2026 Ian Sundahl, Volley Studios, and is
+Local Multimodal LLM is copyright 2026 Ian Sundahl, VolleyWorks Studios, and is
 licensed under Apache License 2.0. Every non-Fab plug-in archive must include
 the top-level `LICENSE` and `NOTICE` files. Redistributors and derivative works must
 preserve the applicable license, copyright, and readable NOTICE attribution as
 described by Apache 2.0 Section 4. When practical, please also add “Local
-Multimodal LLM created by Ian Sundahl and Volley Studios” to the product
+Multimodal LLM created by Ian Sundahl and VolleyWorks Studios” to the product
 credits, documentation, About screen, or another readable acknowledgement.
 
 This is a plug-in-maintainer release guide, not an installation task for game
@@ -249,7 +249,7 @@ eligibility.
    validation, cancellation, and missing-asset errors.
 8. Verify every external model, voice, dataset, CUDA runtime, and demo asset has
    suitable redistribution terms.
-9. Confirm the plug-in's Apache 2.0 `LICENSE` and Ian Sundahl / Volley Studios
+9. Confirm the plug-in's Apache 2.0 `LICENSE` and Ian Sundahl / VolleyWorks Studios
    `NOTICE` survived staging, along with all applicable third-party notices.
 
 The validation script checks structure and obvious accidental payloads; it does

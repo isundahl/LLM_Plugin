@@ -1,4 +1,4 @@
-// Copyright notices remain governed by the upstream license; distributed by Volley Studios, 2026.
+// Copyright notices remain governed by the upstream license; distributed by VolleyWorks Studios, 2026.
 #ifndef LLAMA_H
 #define LLAMA_H
 

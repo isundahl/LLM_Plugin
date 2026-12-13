@@ -1,4 +1,4 @@
-// Copyright notices remain governed by the upstream license; distributed by Volley Studios, 2026.
+// Copyright notices remain governed by the upstream license; distributed by VolleyWorks Studios, 2026.
 /*
  * Copyright (c) 2023-2026 The ggml authors
  *

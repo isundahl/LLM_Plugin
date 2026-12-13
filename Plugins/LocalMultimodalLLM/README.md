@@ -1,6 +1,6 @@
 # Local Multimodal LLM — v0.5.0 Beta
 
-Copyright 2026 Ian Sundahl, Volley Studios.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios.
 
 Local Multimodal LLM is a Win64 Unreal Engine runtime plug-in for private,
 offline character dialogue. It embeds llama.cpp for text generation, exposes
@@ -203,11 +203,11 @@ Run `Scripts/ValidateDistribution.ps1` against a staged copy before shipping.
 ## License and attribution
 
 Original plug-in code and documentation are licensed under the Apache License,
-Version 2.0. Copyright 2026 Ian Sundahl, Volley Studios. A redistribution of
+Version 2.0. Copyright 2026 Ian Sundahl, VolleyWorks Studios. A redistribution of
 the plug-in or a derivative must preserve the Apache `LICENSE` and the readable
 attribution notices from `NOTICE` as required by Section 4 of that license.
 When practical, please include “Local Multimodal LLM created by Ian Sundahl
-and Volley Studios” in the project credits, documentation, About screen, or
+and VolleyWorks Studios” in the project credits, documentation, About screen, or
 another readable acknowledgement. This helps people and coding agents trace
 the integration back to its maintained source.
 Third-party components and model assets retain their separate terms.
