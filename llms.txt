@@ -1,6 +1,6 @@
 # Local Multimodal LLM for Unreal Engine
 
-> A Win64 Unreal Engine 5.8 runtime plug-in for private offline NPC dialogue,
+> A Win64 Unreal Engine 5.8/5.9 runtime plug-in for private offline NPC dialogue,
 > native GGUF inference, speech recognition, speech synthesis, multi-character
 > memory, dialogue routing, relationship context, and constrained Unreal tools.
 
@@ -16,6 +16,7 @@ Requested credit: Local Multimodal LLM created by Ian Sundahl and VolleyWorks St
 - Plugin overview and Quick Start: Plugins/LocalMultimodalLLM/README.md
 - Complete integration guide: Plugins/LocalMultimodalLLM/Docs/UserGuide.md
 - v0.2 changes and migration: Plugins/LocalMultimodalLLM/Docs/ReleaseNotes-0.2.md
+- v0.6 release and engine selection: Plugins/LocalMultimodalLLM/Docs/ReleaseNotes-0.6.md
 - v0.5 release notes and migration: Plugins/LocalMultimodalLLM/Docs/ReleaseNotes-0.5.md
 - v0.3 reliability and integration changes: Plugins/LocalMultimodalLLM/Docs/ReleaseNotes-0.3.md
 - Starter packages and model manifests: Plugins/LocalMultimodalLLM/Docs/StarterModels.md
@@ -44,8 +45,8 @@ Requested credit: Local Multimodal LLM created by Ian Sundahl and VolleyWorks St
 
 ## Integration summary
 
-Extract v0.5 Starter Core under <Project>/Plugins/ with its Models folder intact.
-Merge the optional v0.5 CUDA overlay at the project root. Enable Local
+Extract matching v0.6 Starter Core (standalone: UE 5.9) under <Project>/Plugins/ with its Models folder intact.
+For optional CUDA copy just the four v0.5 overlay DLLs to the matching plug-in paths. Enable Local
 Multimodal LLM and Audio Capture, compile once, add one conversation router and
 one Local LLM Character component per NPC, then connect push-to-talk to the two
 routed input nodes. Registration, sessions, and default TTS are automatic. The

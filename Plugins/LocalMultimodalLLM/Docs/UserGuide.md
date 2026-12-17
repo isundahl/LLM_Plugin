@@ -1,6 +1,6 @@
 # Local Multimodal LLM user guide
 
-[v0.5 release notes and migration](ReleaseNotes-0.5.md) · [background character enrichment and automatic lore
+[v0.6 release notes and installation](ReleaseNotes-0.6.md) · [v0.5 migration](ReleaseNotes-0.5.md) · [background character enrichment and automatic lore
 vocabulary](CharacterEnrichment.md). Creative enrichment is opt-in; conservative
 delivered-personal-quote retention is default-on and separate. Automatic lore speech
 biasing is on by default. The Starter TTS default is [native Pocket 18.2M REFL](Pocket18M.md), with
@@ -16,11 +16,11 @@ shared local model and creates an isolated session for every assigned character
 sheet. Custom models, tools, relationship evaluation, and advanced routing
 build on that working speech chain.
 
-The [Starter Core download](../README.md#public-v050-beta-archives) supplies the
+The [Starter Core download](../README.md#public-v060-beta-archives) supplies the
 preconfigured Gemma 4 E2B, Parakeet and Pocket assets. GitHub source archives
 do not contain model weights. See [Starter Models](StarterModels.md).
 
-## 1. Current v0.5 scope
+## 1. Current v0.6 scope
 
 Available now:
 
@@ -56,7 +56,7 @@ Important boundaries:
   runtime enables target-verified Gemma 4 E2B MTP when the matching assistant
   sidecar is available; missing/incompatible assistants retain ordinary decoding.
   See [Gemma MTP](GemmaMtp.md). Reasoning/thinking remains separately disabled.
-- The v0.5 Starter profile uses Parakeet v3 for speech input. Vision is available as
+- The v0.6 Starter profile uses Parakeet v3 for speech input. Vision is available as
   a development feature through `Submit Image For Session` and libmtmd, but it
   requires a custom vision-capable manifest and matching projector. The
   default Gemma Starter manifest disables projector loading.

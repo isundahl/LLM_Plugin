@@ -1,14 +1,10 @@
 # Local Multimodal LLM for Unreal Engine — v0.6.0 Beta
 
-[v0.6 release notes](Plugins/LocalMultimodalLLM/Docs/ReleaseNotes-0.6.md) · UE 5.8 and 5.9, Win64.
-The public links below still point to the previous v0.5 release.
-
-[Download Starter Core for UE 5.8 · Win64](https://downloads.volleyballersvr.com/LocalMultimodalLLM-0.5.0-beta-UE5.8-Fab-Starter-Core-Win64.zip) · [Release notes](Plugins/LocalMultimodalLLM/Docs/ReleaseNotes-0.5.md) · [All downloads](#v050-beta-downloads)
+[Download Starter Core for UE 5.9 · Win64](https://downloads.volleyballersvr.com/LocalMultimodalLLM-0.6.0-beta-UE5.9-Fab-Starter-Core-Win64.zip) · [v0.6 release notes](Plugins/LocalMultimodalLLM/Docs/ReleaseNotes-0.6.md) · [All downloads](#v060-beta-downloads)
 
 Build offline, voiced NPCs that can talk to the player and each other.
-v0.5 adds nearby conversations, speech-driven interruptions, and **Draft
-Character** and **Draft World** in the Unreal Editor. The optional scene
-coordinator can select the next speaker and play reactions you provide.
+v0.6 supports Unreal Engine 5.8 and 5.9 on Win64, gives nearby characters
+more room to finish conversations, and adds a runtime bridge for spawned MetaHumans.
 
 Copyright 2026 Ian Sundahl, VolleyWorks Studios.
 
@@ -37,30 +33,28 @@ See [tested LLM compatibility](Plugins/LocalMultimodalLLM/Docs/ModelCompatibilit
 for the supported Starter checkpoint, experimental GGUFs, and models that
 require a separate inference runtime.
 
-## v0.5.0-beta downloads
+## v0.6.0-beta downloads
 
-Starter Core runs Gemma 4 E2B, Parakeet v3 and Pocket TTS 18.2M REFL
-locally. CPU and Vulkan are included. GitHub's automatic source archives
-do **not** include the model weights.
+<a id="v050-beta-downloads"></a>
 
-- [Starter Core — plug-in, models and four voices (3.27 GiB)](https://downloads.volleyballersvr.com/LocalMultimodalLLM-0.5.0-beta-UE5.8-Fab-Starter-Core-Win64.zip)
-- [CUDA 12 accelerator — optional NVIDIA add-on](https://downloads.volleyballersvr.com/supplementary/v0.5.0-beta/LocalMultimodalLLM-0.5.0-beta-CUDA12-Accelerator-Win64.zip)
-- [Plug-in Core — without model weights](https://downloads.volleyballersvr.com/supplementary/v0.5.0-beta/LocalMultimodalLLM-0.5.0-beta-UE5.8-Plugin-Core-Win64.zip)
-- [Starter Model Pack — models only](https://downloads.volleyballersvr.com/supplementary/v0.5.0-beta/LocalMultimodalLLM-0.5.0-beta-Starter-Model-Pack.zip)
-- [MetaHuman Audio Live Link bridge — optional source companion](https://downloads.volleyballersvr.com/supplementary/v0.5.0-beta/LocalMultimodalLLM-0.5.0-beta-UE5.8-MetaHuman-LiveLink-Bridge-Win64.zip)
-- [Licenses and notices for the Fab-format Starter Core](https://downloads.volleyballersvr.com/supplementary/v0.5.0-beta/LocalMultimodalLLM-0.5.0-beta-Notices.zip)
-- [SHA-256 checksums for all six archives](https://downloads.volleyballersvr.com/supplementary/v0.5.0-beta/SHA256SUMS.txt)
+[Starter Core for UE 5.9 · Win64 (3.27 GiB)](https://downloads.volleyballersvr.com/LocalMultimodalLLM-0.6.0-beta-UE5.9-Fab-Starter-Core-Win64.zip) includes Gemma 4 E2B,
+Parakeet v3, Pocket TTS 18.2M REFL, four voices, CPU and Vulkan. Extract
+`LocalMultimodalLLM` into `<Project>/Plugins/` with its `Models/` folder intact.
+GitHub source archives do not contain the weights.
 
-**Most users only need Starter Core.** Extract its `LocalMultimodalLLM` folder
-into `<Project>/Plugins/`. Keep its bundled `Models` folder inside the plug-in.
-For NVIDIA acceleration, merge the matching CUDA archive's `Plugins` folder
-into the **project root** before rebuilding. The optional MetaHuman bridge
-also extracts at the project root.
-
-For a modular install instead, extract **Plug-in Core** at the project root
-and copy **Starter Model Pack**'s `Models` and `ModelLicenses` there. Do not
-mix v0.3 and v0.5 files. The Fab-format Starter Core omits separate license
-files; download and retain the notices above for redistribution.
+- **UE 5.8:** use the matching v0.6 Fab build when available, or follow the
+  [5.8 source instructions](Plugins/LocalMultimodalLLM/Docs/ReleaseNotes-0.6.md#installing-on-ue-58).
+  Do not reuse Unreal-generated binaries across versions.
+- **Optional MetaHuman bridge:** choose the ZIP for your engine in the
+  [GitHub release](https://github.com/isundahl/LLM_Plugin/releases/tag/v0.6.0-beta) and extract at the project root.
+- **Notices and checksums:** [download alongside the release](https://github.com/isundahl/LLM_Plugin/releases/tag/v0.6.0-beta).
+  Retain the separate notices when redistributing the Fab-format Starter Core.
+- **Optional NVIDIA acceleration:** the [CUDA 12 overlay](https://downloads.volleyballersvr.com/supplementary/v0.5.0-beta/LocalMultimodalLLM-0.5.0-beta-CUDA12-Accelerator-Win64.zip)
+  uses the same native runtime as v0.6. Merge its CUDA DLLs into
+  `Plugins/LocalMultimodalLLM/Source/ThirdParty/LlamaCpp/Bin/Win64/`
+  before compiling. Keep the v0.6 source and notices.
+- [Previous v0.5 downloads](https://github.com/isundahl/LLM_Plugin/blob/v0.5.0-beta/Plugins/LocalMultimodalLLM/README.md#public-v050-beta-archives)
+  include the unchanged [model-only pack](https://downloads.volleyballersvr.com/supplementary/v0.5.0-beta/LocalMultimodalLLM-0.5.0-beta-Starter-Model-Pack.zip).
 
 ## Quick start
 

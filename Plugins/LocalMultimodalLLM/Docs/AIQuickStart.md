@@ -7,10 +7,10 @@ contains the same contract in machine-readable form.
 
 ## Install and compile
 
-Match the package to the project's engine minor version. The public v0.5
-Starter is a 5.8 build. For a 5.9 source install, use the updated checkout and
-[prepare a 5.9 copy](Packaging.md#engine-versions) before compiling. Do not
-reuse Unreal-generated binaries or intermediate files across versions.
+Match the package to the project's engine minor version. The standalone
+v0.6 Starter targets UE 5.9. For UE 5.8, use the matching Fab build once
+available or the [5.8 source instructions](ReleaseNotes-0.6.md#installing-on-ue-58).
+Never reuse Unreal-generated binaries or intermediate files across versions.
 
 1. Prefer the matching **Fab Starter Core** archive. Extract under
    `<Project>/Plugins/` and verify `<Project>/Plugins/LocalMultimodalLLM/LocalMultimodalLLM.uplugin`
@@ -23,7 +23,7 @@ Fab Starter Core is self-contained; no clone or Git LFS is required. GitHub
 is useful for inspecting the APIs and recipe. If building from a clone,
 hydrate the native libraries with `git lfs pull` and supply the **matching**
 model assets from [Starter Models](StarterModels.md). LFS pointers are not
-usable DLLs or import libraries. Use the matching v0.5 Starter Model Pack for v0.5 source.
+usable DLLs or import libraries. The v0.5 model-only pack can also supply the unchanged weights for v0.6.
 
 The assembled Starter package supplies working Gemma, Parakeet STT, and Pocket
 TTS defaults in code. No `DefaultGame.ini` entries are required for this path.

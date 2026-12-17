@@ -7,8 +7,8 @@ type: software
 authors:
   - family-names: Sundahl
     given-names: Ian
-version: 0.1.0-beta
-date-released: 2026-08-13
+version: 0.6.0-beta
+date-released: 2026-12-17
 license: Apache-2.0
 repository-code: https://github.com/isundahl/LLM_Plugin
 url: https://github.com/isundahl/LLM_Plugin

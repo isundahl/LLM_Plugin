@@ -1,6 +1,6 @@
 # Local Multimodal LLM
 
-> Self-contained Win64 Unreal Engine 5.8 plug-in for private offline NPC
+> Win64 Unreal Engine 5.8/5.9 plug-in for private offline NPC
 > dialogue, GGUF inference, speech recognition, speech synthesis,
 > multi-character memory, dialogue routing, and constrained Unreal actions.
 
@@ -11,6 +11,7 @@ runtimes, models, and voices retain their own terms.
 
 ## Agent entry points
 
+- v0.6 release and engine selection: Docs/ReleaseNotes-0.6.md
 - v0.5 release notes and migration: Docs/ReleaseNotes-0.5.md
 - Minimal integration: Docs/AIQuickStart.md
 - Machine-readable recipe: Examples/AIIntegration/integration.recipe.json

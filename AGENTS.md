@@ -1,6 +1,6 @@
 # Local Multimodal LLM: coding-agent entry point
 
-This repository contains the Win64 Unreal Engine 5.8 `LocalMultimodalLLM`
+This repository contains the Win64 Unreal Engine 5.8/5.9 `LocalMultimodalLLM`
 runtime plug-in. It is designed to be integrated by people and coding agents.
 
 ## Start here

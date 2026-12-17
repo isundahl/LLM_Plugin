@@ -4,10 +4,10 @@ The plug-in itself is copyright 2026 Ian Sundahl, VolleyWorks Studios, under Apa
 License 2.0. Model, voice, and native-runtime assets retain the independent
 terms listed below.
 
-Use [Starter Core](../README.md#public-v050-beta-archives) for a complete
-UE 5.8 Win64 setup. Add the matching CUDA 12 overlay for NVIDIA acceleration.
+Use [Starter Core](../README.md#public-v060-beta-archives) for a complete
+UE 5.9 Win64 setup. For UE 5.8 see [installation](ReleaseNotes-0.6.md#installing-on-ue-58).
 For a source checkout or modular installation, the **Starter Model Pack**
-provides the same weights separately.
+from v0.5 provides the same weights separately for v0.6.
 
 ## Default stack
 
@@ -95,7 +95,7 @@ Storing frequently downloaded release binaries in Git history would also spend
 the repository owner's LFS bandwidth and make every source clone unnecessarily
 large.
 
-The v0.5 release links to versioned single-file ZIPs. Compare each downloaded
+The v0.6 release links to versioned single-file ZIPs. Compare each downloaded
 file with its entry in the release's `SHA256SUMS.txt` before extracting.
 The multipart reassembly scripts are for older releases only.
 
