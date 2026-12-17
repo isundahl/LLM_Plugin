@@ -4,7 +4,7 @@ The separate [scene coordinator](SceneCoordination.md) now implements an opt-in
 live router policy on the development branch. Measurements below describe the
 earlier diagnostic harness, not certification of that policy's semantic accuracy.
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 Maintainer experiment, October 12, 2026. This is **not** a released router API,
 decision policy, or assertion that one-token choices are reliable.

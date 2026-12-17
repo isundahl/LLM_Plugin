@@ -5,7 +5,7 @@ biasing, see [Character Enrichment](CharacterEnrichment.md). The conceptual
 normalization/routing design below is not a promise that fuzzy addressee
 resolution, automatic address stripping or hotword biasing is enabled by default.
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 General ASR accuracy does not solve rare in-world names. A small error such as `Mara` becoming `more a` can break addressee routing and then persist in conversation memory, where the LLM may treat the odd phrase as meaningful. Speech input therefore needs a normalization boundary before routing, history, relationship evidence, or tool parsing.
 

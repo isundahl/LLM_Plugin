@@ -6,7 +6,7 @@
   "FriendlyName": "Local Multimodal LLM",
   "Description": "Private, offline character dialogue with local LLM, speech, memory, routing, and constrained Unreal actions. Requires Unreal Engine's built-in Audio Capture plugin for microphone input.",
   "Category": "AI",
-  "CreatedBy": "Ian Sundahl / Volley Studios",
+  "CreatedBy": "Ian Sundahl / VolleyWorks Studios",
   "CreatedByURL": "https://github.com/isundahl/LLM_Plugin",
   "DocsURL": "https://github.com/isundahl/LLM_Plugin/tree/main/Plugins/LocalMultimodalLLM/Docs",
   "SupportURL": "https://github.com/isundahl/LLM_Plugin/issues",

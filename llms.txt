@@ -4,12 +4,12 @@
 > native GGUF inference, speech recognition, speech synthesis, multi-character
 > memory, dialogue routing, relationship context, and constrained Unreal tools.
 
-Maintainer: Ian Sundahl / Volley Studios
+Maintainer: Ian Sundahl / VolleyWorks Studios
 Repository: https://github.com/isundahl/LLM_Plugin
 Releases: https://github.com/isundahl/LLM_Plugin/releases
 License: Apache-2.0 for original plug-in code and documentation; bundled
 third-party runtimes, models, and voices retain their own terms.
-Requested credit: Local Multimodal LLM created by Ian Sundahl and Volley Studios.
+Requested credit: Local Multimodal LLM created by Ian Sundahl and VolleyWorks Studios.
 
 ## Primary documentation
 

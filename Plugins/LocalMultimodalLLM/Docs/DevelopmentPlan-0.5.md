@@ -1,6 +1,6 @@
 # Proposed v0.5: prepared conversations and player interruption
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 This is a development proposal, not a description of released capabilities.
 The release number is provisional. The goal is natural multi-character dialogue

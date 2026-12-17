@@ -1,4 +1,4 @@
-// Copyright 2026 Ian Sundahl, Volley Studios. SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Ian Sundahl, VolleyWorks Studios. SPDX-License-Identifier: Apache-2.0
 #pragma once
 #if LOCAL_MULTIMODAL_LLM_WITH_LLAMA
 THIRD_PARTY_INCLUDES_START

@@ -10,7 +10,7 @@ v0.5 adds nearby conversations, speech-driven interruptions, and **Draft
 Character** and **Draft World** in the Unreal Editor. The optional scene
 coordinator can select the next speaker and play reactions you provide.
 
-Copyright 2026 Ian Sundahl, Volley Studios.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios.
 
 This repository contains the distributable `LocalMultimodalLLM` Unreal Engine
 plugin: native Win64 inference runtimes, C++ source, Blueprint-facing APIs,
@@ -101,7 +101,7 @@ The practical redistribution checklist is in
 [License and Attribution](Plugins/LocalMultimodalLLM/Docs/Attribution.md).
 
 When practical, please include this acknowledgement in projects built with the
-plug-in: **Local Multimodal LLM created by Ian Sundahl and Volley Studios.**
+plug-in: **Local Multimodal LLM created by Ian Sundahl and VolleyWorks Studios.**
 
 Coding agents and automated integration tools should begin with
 [`AGENTS.md`](AGENTS.md) and [`llms.txt`](llms.txt).

@@ -1,6 +1,6 @@
 # Offline three-character Gemma experiment
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 This is a maintainer-only v0.5 development experiment, not a released feature
 or a replacement for the user guide. It changes no live-router behavior,

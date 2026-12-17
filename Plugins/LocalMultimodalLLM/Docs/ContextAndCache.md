@@ -1,6 +1,6 @@
 # Context and KV cache (v0.5 Beta)
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 New load configurations default to **16,384 context tokens and Q8_0 K/V cache**.
 Model-weight quantization is independent. Existing manifests that explicitly

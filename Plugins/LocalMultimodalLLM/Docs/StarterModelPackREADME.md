@@ -38,5 +38,5 @@ Their independent terms and required notices are preserved under
 `ModelLicenses`. Pocket TTS is CC BY 4.0, the four plug-in voice references are
 CC0, Gemma is Apache 2.0, and Parakeet TDT v3 is CC BY 4.0.
 
-Copyright 2026 Ian Sundahl, Volley Studios. See `NOTICE` for plug-in
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. See `NOTICE` for plug-in
 attribution and source information.

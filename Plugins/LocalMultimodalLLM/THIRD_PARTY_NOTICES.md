@@ -1,6 +1,6 @@
 # Third-party notices
 
-Local Multimodal LLM is copyright 2026 Ian Sundahl, Volley Studios, and is
+Local Multimodal LLM is copyright 2026 Ian Sundahl, VolleyWorks Studios, and is
 licensed under Apache License 2.0. This inventory covers separately licensed
 components and does not replace the plug-in's `LICENSE` and `NOTICE` files.
 
@@ -87,6 +87,6 @@ xn-ptts inference implementation and its statically linked dependency closure.
 See `Source/ThirdParty/PocketTts/UPSTREAM_LICENSE`, `DEPENDENCY_NOTICES.md`,
 `DependencyLicenses/`, `Bridge/Cargo.lock` and `VERSION.json` for exact versions,
 source links and retained license copies. The integration ABI wrapper is
-Copyright 2026 Ian Sundahl, Volley Studios, Apache-2.0. Model weights remain
+Copyright 2026 Ian Sundahl, VolleyWorks Studios, Apache-2.0. Model weights remain
 CC BY 4.0 with the separately preserved model/voice notices.
 

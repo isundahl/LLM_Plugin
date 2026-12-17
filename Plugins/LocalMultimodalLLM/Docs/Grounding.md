@@ -1,6 +1,6 @@
 # Grounding and action continuity (v0.5 development)
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 The runtime keeps the character's voice creative without treating generated
 dialogue as an authoritative game-state update. This is enabled through the

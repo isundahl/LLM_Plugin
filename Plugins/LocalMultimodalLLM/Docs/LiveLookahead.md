@@ -1,6 +1,6 @@
 # Experimental one-reply-ahead group playback
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 Optional in v0.5 Beta. This connects the
 prepared-dialogue primitives to the actual group router, native model worker,

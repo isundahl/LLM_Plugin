@@ -1,6 +1,6 @@
 # v0.5 speech defaults and duration regression
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 Local development changes, not a published Starter update.
 

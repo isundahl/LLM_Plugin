@@ -1,6 +1,6 @@
 # Grounding experiment — 2026-10-16
 
-Copyright 2026 Ian Sundahl, Volley Studios. Licensed under Apache 2.0.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios. Licensed under Apache 2.0.
 
 Status: v0.5 development, not a release qualification. Provenance bugs are
 fixed; semantic hallucination is **not solved**. No commit, push, model-default

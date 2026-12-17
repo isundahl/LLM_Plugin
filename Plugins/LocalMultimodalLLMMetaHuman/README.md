@@ -1,6 +1,6 @@
 # Local Multimodal LLM MetaHuman bridge
 
-Copyright 2026 Ian Sundahl, Volley Studios.
+Copyright 2026 Ian Sundahl, VolleyWorks Studios.
 
 This optional Unreal Engine Win64 plug-in streams the PCM produced by
 `LocalMultimodalLLM` text to speech into Epic's real-time MetaHuman Audio Live

@@ -1,4 +1,4 @@
-// Copyright notices remain governed by the upstream license; distributed by Volley Studios, 2026.
+// Copyright notices remain governed by the upstream license; distributed by VolleyWorks Studios, 2026.
 // Note: this description is outdated
 //
 // An interface allowing to compute ggml_cgraph with Metal
