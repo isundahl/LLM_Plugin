@@ -119,7 +119,7 @@ are not bundled.
 
 ### Public v0.5.0-beta archives
 
-<a id="public-v030-beta-archives"></a>
+<a id="public-v030-beta-archives"></a><a id="public-v010-beta-archives"></a>
 
 **Still using v0.3?** Use the [archived v0.3 downloads](https://github.com/isundahl/LLM_Plugin/blob/8259f383fa37e9d85e493577b185d78972163e3f/Plugins/LocalMultimodalLLM/README.md#public-v030-beta-archives) for matching add-ons.
 
