@@ -10,7 +10,10 @@ param(
 
     # Retain the model-bearing extracted tree only for a specific compile/debug
     # task. The validated ZIP is the canonical release, not a permanent stage.
-    [switch]$KeepStaging
+    [switch]$KeepStaging,
+
+    [ValidateSet("5.8", "5.9")]
+    [string]$EngineVersion
 )
 
 $ErrorActionPreference = "Stop"
@@ -18,9 +21,12 @@ if ([string]::IsNullOrWhiteSpace($ProjectRoot)) {
     $ProjectRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 }
 $source = (Resolve-Path -LiteralPath $ProjectRoot).Path
+$descriptor = Get-Content -LiteralPath (Join-Path $source 'Plugins/LocalMultimodalLLM/LocalMultimodalLLM.uplugin') -Raw | ConvertFrom-Json
+if (-not $EngineVersion) { $EngineVersion = ([version]$descriptor.EngineVersion).ToString(2) }
 if ([string]::IsNullOrWhiteSpace($VersionLabel)) {
-    $descriptor = Get-Content -LiteralPath (Join-Path $source 'Plugins/LocalMultimodalLLM/LocalMultimodalLLM.uplugin') -Raw | ConvertFrom-Json
-    $VersionLabel = "$($descriptor.VersionName)-UE$($descriptor.EngineVersion)"
+    $VersionLabel = "$($descriptor.VersionName)-UE$EngineVersion"
+} elseif ($VersionLabel -match 'UE(\d+\.\d+)' -and $Matches[1] -ne $EngineVersion) {
+    throw "VersionLabel disagrees with target engine $EngineVersion"
 }
 $output = [IO.Path]::GetFullPath($OutputDirectory)
 $pluginDestination = Join-Path $output "LocalMultimodalLLM"
@@ -40,7 +46,7 @@ New-Item -ItemType Directory -Force -Path $output | Out-Null
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File `
     (Join-Path $source "Plugins/LocalMultimodalLLM/Scripts/PreparePluginRelease.ps1") `
     -PluginPath (Join-Path $source "Plugins/LocalMultimodalLLM") `
-    -OutputPath $pluginDestination -Profile Fab
+    -OutputPath $pluginDestination -Profile Fab -EngineVersion $EngineVersion
 if ($LASTEXITCODE -ne 0) { throw "Core plug-in preparation failed" }
 
 $files = @(
@@ -70,7 +76,7 @@ if ($LASTEXITCODE -ne 0) { throw "Fab checksum generation failed" }
 
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File `
     (Join-Path $source "Plugins/LocalMultimodalLLM/Scripts/ValidateFabStarterCore.ps1") `
-    -PluginPath $pluginDestination
+    -PluginPath $pluginDestination -EngineVersion $EngineVersion
 if ($LASTEXITCODE -ne 0) { throw "Fab Starter Core validation failed" }
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -128,12 +134,11 @@ $notes = @"
 - Size: $([Math]::Round($zipBytes / 1GB, 2)) GiB
 - SHA-256: $zipHash
 - Layout: one top-level LocalMultimodalLLM/ plug-in folder
-- Profile: Win64 Starter Core (CPU + Vulkan, Gemma, Parakeet, Pocket TTS)
+- Profile: UE $EngineVersion Win64 Starter Core (CPU + Vulkan, Gemma, Parakeet, Pocket TTS)
 - CUDA: not included; publish the NVIDIA accelerator separately
 
-Upload this ZIP to stable external storage and use the direct, reviewer-accessible
-download link in the Fab listing. Test that link in a signed-out browser before
-submission. Preserve this hash alongside the uploaded artifact.
+Upload this ZIP directly to the matching engine version in Fab.
+Preserve this hash alongside the uploaded artifact.
 "@
 [IO.File]::WriteAllText($submissionNotes, $notes, [Text.UTF8Encoding]::new($false))
 

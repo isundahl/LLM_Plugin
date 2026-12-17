@@ -827,6 +827,19 @@ void ULocalLLMConversationRouterComponent::BroadcastHearingEvents(const FString&
     }
 }
 
+static bool EndsInDeliveredQuestion(const FString& Spoken)
+{
+    bool bQuestion = false;
+    for (int32 I = Spoken.Len()-1; I >= 0; --I)
+    {
+        const TCHAR C = Spoken[I];
+        if (C == '?' || C == 0xff1f || C == 0x061f) bQuestion = true;
+        else if (!FChar::IsWhitespace(C) && !FCString::Strchr(TEXT("\"'!.)]}\u2019\u201d\u300d"), C))
+            return bQuestion;
+    }
+    return false; // Empty or punctuation only.
+}
+
 void ULocalLLMConversationRouterComponent::HandleSubsystemEvent(const FLocalLLMEvent& Event)
 {
     if(SpeechToTextPreloadRequest.IsValid() && Event.RequestId==SpeechToTextPreloadRequest)
@@ -857,6 +870,7 @@ void ULocalLLMConversationRouterComponent::HandleSubsystemEvent(const FLocalLLME
     if (GroupConversation.bActive)
     {
         if (Event.Type == ELocalLLMEventType::DialoguePresentationUpdated &&
+            GroupGenerationRequestId.IsValid() && GroupReceiptRequestId.IsValid() &&
             Event.Presentation.GenerationRequestId == GroupGenerationRequestId &&
             Event.RequestId == GroupReceiptRequestId &&
             Event.Presentation.Status == ELocalLLMDialoguePresentationStatus::Completed)
@@ -869,6 +883,18 @@ void ULocalLLMConversationRouterComponent::HandleSubsystemEvent(const FLocalLLME
             GroupGenerationRequestId.Invalidate();bGroupNextTurnPending=true;
             const bool bExpected=GroupLookahead.Parent.IsSet() && GroupLookahead.Parent.GenerationRequestId==Event.Presentation.GenerationRequestId;
             if(bExpected) {GroupLookahead.bParentComplete=true;GroupGenerationRequestId.Invalidate();}
+            // Only a delivered question can earn one more floor decision. Never
+            // extend a single greeting, a legacy schedule, or the absolute cap.
+            if (bDirectedGroup && !GroupLimitBeforeClosure && !bRoutedPushToTalkHeld && !bSceneInputPending &&
+                GroupConversation.CompletedTurns == GroupConversation.MaximumTurns &&
+                GroupConversation.MaximumTurns > 1 && GroupConversation.MaximumTurns < 12 &&
+                EndsInDeliveredQuestion(Event.Presentation.PresentedText))
+            {
+                GroupLimitBeforeClosure = GroupConversation.MaximumTurns;
+                ++GroupConversation.MaximumTurns;
+                UE_LOG(LogLocalLLMConversationRouter,Display,TEXT("Group %s final delivered question; allowing one closing decision (limit %d)"),
+                    *GroupConversation.ConversationId.ToString(),GroupConversation.MaximumTurns);
+            }
             if (GroupConversation.CompletedTurns >= GroupConversation.MaximumTurns)
                 IdleGroupExchange(TEXT("Autonomous turn limit reached"));
             else if(bExpected) AdvanceGroupLookahead();

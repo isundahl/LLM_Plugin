@@ -65,6 +65,7 @@ bool FLocalLLMAmbientEncounterTest::RunTest(const FString&)
     Router->TickAmbientConversations(4.2);
     TestTrue(TEXT("A stable pair automatically starts with model routing enabled"),
         Router->GroupConversation.bActive && Router->bDirectedGroup && Router->GroupConversation.CharacterIds.Num()==2);
+    TestEqual(TEXT("Automatic conversations have a seven-turn safety budget"),Router->GroupConversation.MaximumTurns,7);
     Router->GroupConversation.bActive=false;
     Router->Subsystem.Reset();Router->bModelReady=false;
     Mira->bCanRespond=false;
@@ -261,6 +262,7 @@ bool FLocalLLMGroupRouterTest::RunTest(const FString&)
     Event.RequestId = Router->GroupReceiptRequestId;
     Router->HandleSubsystemEvent(Event);
     TestEqual(TEXT("Stale generation cannot advance group"), Router->GroupConversation.CompletedTurns, 1);
+    Event.Presentation.PresentedText = TEXT("Another round?");
     Event.Presentation.GenerationRequestId = Router->GroupGenerationRequestId;
     Router->HandleSubsystemEvent(Event);
     TestEqual(TEXT("Committed receipt advances exactly once"), Router->GroupConversation.CompletedTurns, 2);

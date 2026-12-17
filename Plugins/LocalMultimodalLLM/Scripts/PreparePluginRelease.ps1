@@ -7,7 +7,10 @@ param(
 
     [Parameter()]
     [ValidateSet("Core", "Full", "Fab")]
-    [string]$Profile = "Full"
+    [string]$Profile = "Full",
+
+    [ValidateSet("5.8", "5.9")]
+    [string]$EngineVersion
 )
 
 $ErrorActionPreference = "Stop"
@@ -48,10 +51,26 @@ foreach ($file in @(
     Copy-Item -LiteralPath (Join-Path $source $file) -Destination (Join-Path $destination $file)
 }
 
+# Only retarget the staged copy, never the source checkout.
+$descriptorPath = Join-Path $destination "LocalMultimodalLLM.uplugin"
+$descriptor = Get-Content -LiteralPath $descriptorPath -Raw -Encoding UTF8 | ConvertFrom-Json
+if (-not $EngineVersion) { $EngineVersion = ([version]$descriptor.EngineVersion).ToString(2) }
+if ($descriptor.EngineVersion -ne "$EngineVersion.0") {
+    $descriptor.EngineVersion = "$EngineVersion.0"
+    [IO.File]::WriteAllText($descriptorPath, ($descriptor | ConvertTo-Json -Depth 32), [Text.UTF8Encoding]::new($false))
+}
+
 foreach ($file in $payload) {
     $target = Join-Path $destination $file.FullName.Substring($source.Length + 1)
     New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
     Copy-Item -LiteralPath $file.FullName -Destination $target
+}
+
+$recipePath = Join-Path $destination "Examples/AIIntegration/integration.recipe.json"
+$recipe = Get-Content -LiteralPath $recipePath -Raw -Encoding UTF8 | ConvertFrom-Json
+if ($recipe.compatibility.unrealEngine -ne $EngineVersion) {
+    $recipe.compatibility.unrealEngine = $EngineVersion
+    [IO.File]::WriteAllText($recipePath, ($recipe | ConvertTo-Json -Depth 32), [Text.UTF8Encoding]::new($false))
 }
 
 # Fab requires the license selected on the listing to be authoritative and does
@@ -98,7 +117,7 @@ if ($Profile -eq "Fab") {
 
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File `
     (Join-Path $destination "Scripts/ValidateDistribution.ps1") `
-    -PluginPath $destination -Profile $Profile
+    -PluginPath $destination -Profile $Profile -EngineVersion $EngineVersion
 if ($LASTEXITCODE -ne 0) {
     throw "Prepared release candidate failed distribution validation"
 }

@@ -207,7 +207,7 @@ bool FLocalLLMBackgroundDirectorNative::RunTest(const FString&)
         Report->SetNumberField(TEXT("memory_correct"),Correct);Report->SetNumberField(TEXT("memory_total"),UE_ARRAY_COUNT(Cases));
         FString Raw;FJsonSerializer::Serialize(Report,TJsonWriterFactory<>::Create(&Raw));
         TestTrue(TEXT("Paired synthetic prompt and independent memory audit saved"),FFileHelper::SaveStringToFile(Raw,*(FPaths::ProjectSavedDir()/TEXT("Benchmarks")/FString::Printf(TEXT("DirectorAudit-%s.json"),*Model))));
-        B->UnloadModel(FGuid::NewGuid());AddInfo(FString::Printf(TEXT("Independent memory quality %d/%d; raw/grammar prompt pairs saved for manual review"),Correct,UE_ARRAY_COUNT(Cases)));
+        B->UnloadModel(FGuid::NewGuid());AddInfo(FString::Printf(TEXT("Independent memory quality %d/%d; raw/grammar prompt pairs saved for manual review"),Correct,static_cast<int32>(UE_ARRAY_COUNT(Cases))));
         return !HasAnyErrors();
     }
     auto Refresh=[&](){FTicket Ticket;if(!State.Start(Clock,Minute,Ticket))return;

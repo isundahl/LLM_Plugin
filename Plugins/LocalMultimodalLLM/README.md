@@ -1,4 +1,7 @@
-# Local Multimodal LLM — v0.5.0 Beta
+# Local Multimodal LLM — v0.6.0 Beta
+
+[v0.6 release notes](Docs/ReleaseNotes-0.6.md) · UE 5.8 and 5.9, Win64.
+The public downloads below are the previous UE 5.8 release.
 
 Copyright 2026 Ian Sundahl, Volley Studios.
 
@@ -8,6 +11,9 @@ isolated multi-character sessions, and provides provider-neutral speech input
 and output components.
 
 [Download Starter Core for Unreal Engine 5.8 on Win64](https://downloads.volleyballersvr.com/LocalMultimodalLLM-0.5.0-beta-UE5.8-Fab-Starter-Core-Win64.zip) · [All downloads](#public-v050-beta-archives) · [v0.5 release notes](Docs/ReleaseNotes-0.5.md)
+
+**UE 5.9:** use the updated source and [prepare a 5.9 copy](Docs/Packaging.md#engine-versions).
+The linked v0.5.0-beta archives target UE 5.8. Rebuild with the target engine.
 
 Begin with the [User Guide](Docs/UserGuide.md), then use the
 [Release and Packaging Guide](Docs/Packaging.md) before distributing a build.

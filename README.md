@@ -1,4 +1,7 @@
-# Local Multimodal LLM for Unreal Engine — v0.5.0 Beta
+# Local Multimodal LLM for Unreal Engine — v0.6.0 Beta
+
+[v0.6 release notes](Plugins/LocalMultimodalLLM/Docs/ReleaseNotes-0.6.md) · UE 5.8 and 5.9, Win64.
+The public links below still point to the previous v0.5 release.
 
 [Download Starter Core for UE 5.8 · Win64](https://downloads.volleyballersvr.com/LocalMultimodalLLM-0.5.0-beta-UE5.8-Fab-Starter-Core-Win64.zip) · [Release notes](Plugins/LocalMultimodalLLM/Docs/ReleaseNotes-0.5.md) · [All downloads](#v050-beta-downloads)
 

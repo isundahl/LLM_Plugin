@@ -1,11 +1,16 @@
 # AI-agent quick start
 
 This page is the shortest reliable route for a coding agent adding offline
-spoken NPCs to an Unreal Engine 5.8 Win64 project. The adjacent
+spoken NPCs to an Unreal Engine 5.8 or 5.9 Win64 project. The adjacent
 [`integration.recipe.json`](../Examples/AIIntegration/integration.recipe.json)
 contains the same contract in machine-readable form.
 
 ## Install and compile
+
+Match the package to the project's engine minor version. The public v0.5
+Starter is a 5.8 build. For a 5.9 source install, use the updated checkout and
+[prepare a 5.9 copy](Packaging.md#engine-versions) before compiling. Do not
+reuse Unreal-generated binaries or intermediate files across versions.
 
 1. Prefer the matching **Fab Starter Core** archive. Extract under
    `<Project>/Plugins/` and verify `<Project>/Plugins/LocalMultimodalLLM/LocalMultimodalLLM.uplugin`

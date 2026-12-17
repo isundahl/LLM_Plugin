@@ -2,7 +2,9 @@
 param(
     [string]$ProjectRoot,
     [string]$OutputDirectory,
-    [string]$VersionLabel = "0.5.0-beta-UE5.8"
+    [string]$VersionLabel,
+    [ValidateSet("5.8", "5.9")]
+    [string]$EngineVersion
 )
 
 $ErrorActionPreference = "Stop"
@@ -10,11 +12,18 @@ $pluginRoot = Split-Path -Parent $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($ProjectRoot)) {
     $ProjectRoot = (Resolve-Path (Join-Path $pluginRoot "..\..")).Path
 }
+$pluginName = "LocalMultimodalLLMMetaHuman"
+$descriptor = Get-Content -LiteralPath (Join-Path $pluginRoot "$pluginName.uplugin") -Raw -Encoding UTF8 | ConvertFrom-Json
+if (-not $EngineVersion) { $EngineVersion = ([version]$descriptor.EngineVersion).ToString(2) }
+if ([string]::IsNullOrWhiteSpace($VersionLabel)) {
+    $VersionLabel = "$($descriptor.VersionName)-UE$EngineVersion"
+} elseif ($VersionLabel -match 'UE(\d+\.\d+)' -and $Matches[1] -ne $EngineVersion) {
+    throw "VersionLabel disagrees with target engine $EngineVersion"
+}
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
     $OutputDirectory = Join-Path $ProjectRoot "Saved\Releases\Supplementary-$VersionLabel"
 }
-
-$pluginName = "LocalMultimodalLLMMetaHuman"
+$OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
 $archiveName = "LocalMultimodalLLM-$VersionLabel-MetaHuman-LiveLink-Bridge-Win64.zip"
 $stageRoot = Join-Path $OutputDirectory "MetaHumanBridgeStage"
 $stagePlugin = Join-Path $stageRoot "Plugins\$pluginName"
@@ -31,6 +40,11 @@ Get-ChildItem -LiteralPath $pluginRoot -Force | Where-Object {
     $_.Name -notin $excludedDirectories
 } | ForEach-Object {
     Copy-Item -LiteralPath $_.FullName -Destination $stagePlugin -Recurse -Force
+}
+
+if ($descriptor.EngineVersion -ne "$EngineVersion.0") {
+    $descriptor.EngineVersion = "$EngineVersion.0"
+    [IO.File]::WriteAllText((Join-Path $stagePlugin "$pluginName.uplugin"), ($descriptor | ConvertTo-Json -Depth 32), [Text.UTF8Encoding]::new($false))
 }
 
 foreach ($noticeFile in @("LICENSE", "NOTICE")) {

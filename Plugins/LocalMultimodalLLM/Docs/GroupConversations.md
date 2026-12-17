@@ -163,7 +163,9 @@ The game decides whether a turn may be prepared or played; the model decides
 what its selected character says. The current deterministic scheduler checks
 readiness/hearing and authoritative-context revision, allows one audible
 speaker, waits for delivered-history acknowledgement, and enforces a total
-turn limit plus stalled-turn timeout. Player speech or explicit Stop cancels
+turn limit plus stalled-turn timeout. Directed groups can get one closing
+decision for a final question (see [Scene Coordination](SceneCoordination.md));
+the legacy round-robin limit stays exact. Player speech or explicit Stop cancels
 the active exchange and rejects stale callbacks. It does not force a fixed
 dialogue script to completion. Legacy scheduling is still round-robin;
 relevance-based selection, semantic repetition detection, model-requested

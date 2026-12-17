@@ -153,7 +153,7 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Local LLM|Conversation")
     bool InterruptCurrentDialogue();
 
-    /** Experimental v0.5: explicit 2..8 ready NPCs; opt-in model scene coordination or legacy round-robin, tool-free. */
+    /** Tool-free group of 2..8 ready NPCs. Directed bursts of 2..11 turns may answer a final question once (12 absolute). Round-robin is exact. */
     UFUNCTION(BlueprintCallable, Category = "Local LLM|Conversation")
     bool StartGroupConversation(const TArray<FName>& CharacterIds, const FString& Topic, int32 MaximumTurns = 6);
 
@@ -333,6 +333,8 @@ private:
     bool bChangingGroup = false;
     bool bGroupNextTurnPending = false;
     bool bDirectedGroup = false;
+    // Nonzero only when this burst has reserved its single closing reply.
+    int32 GroupLimitBeforeClosure = 0;
     TArray<FEncounterPair> UsedEncounterPairs;
     FEncounterPair PendingAmbientPair;
     double AmbientPairSince = 0;

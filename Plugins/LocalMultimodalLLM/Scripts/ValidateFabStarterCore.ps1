@@ -1,6 +1,9 @@
 param(
     [Parameter(Mandatory = $true)]
-    [string]$PluginPath
+    [string]$PluginPath,
+
+    [ValidateSet("5.8", "5.9")]
+    [string]$EngineVersion
 )
 
 $ErrorActionPreference = "Stop"
@@ -43,6 +46,14 @@ foreach ($path in @(
     "Models/PocketTTS/english_18m_refl_2026-10/tokenizer.model",
     "SHA256SUMS.txt"
 )) { Require-File $path }
+
+$descriptor = Get-Content -LiteralPath (Join-Path $root "LocalMultimodalLLM.uplugin") -Raw -Encoding UTF8 | ConvertFrom-Json
+$recipe = Get-Content -LiteralPath (Join-Path $root "Examples/AIIntegration/integration.recipe.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+if ($descriptor.EngineVersion -notin @("5.8.0", "5.9.0") -or
+    ($EngineVersion -and $descriptor.EngineVersion -ne "$EngineVersion.0") -or
+    "$($recipe.compatibility.unrealEngine).0" -ne $descriptor.EngineVersion) {
+    $errors.Add("Fab target, plug-in descriptor and integration recipe must agree on UE 5.8 or 5.9")
+}
 
 $contentRoot = Join-Path $root "Content"
 if (-not (Test-Path -LiteralPath $contentRoot -PathType Container)) {

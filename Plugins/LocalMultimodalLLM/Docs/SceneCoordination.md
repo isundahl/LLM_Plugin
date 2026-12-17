@@ -334,7 +334,16 @@ and does not receive the 120-second in-flight-request timeout.
 
 Accepted new player speech wakes that same group, appends to its shared
 transcript, and gives it a fresh bounded reply burst. `CompletedTurns` resets
-for that burst; `MaximumTurns` remains the ceiling between actual player inputs.
+for that burst and `MaximumTurns` returns to the configured budget.
+
+For directed budgets of 2–11, if the last **delivered** turn ends in a
+question mark, the router offers one final decision. The usual speaker
+eligibility rules still apply. The model may end, yield to the player
+without a silence backup, or select an NPC for a brief closing answer.
+The state shows the extra slot (e.g. 4/5). A second question cannot extend
+it again. This is a punctuation cue, not a guarantee that a question needs
+or gets an answer. One-turn exchanges, round-robin and the hard cap of 12
+are unchanged.
 Joining Ada and Taro therefore yields a three-person conversation, not a
 permanent one-NPC focus lock. The STT carrier session is not the addressee; the
 director still chooses among both NPCs from the actual utterance and context.

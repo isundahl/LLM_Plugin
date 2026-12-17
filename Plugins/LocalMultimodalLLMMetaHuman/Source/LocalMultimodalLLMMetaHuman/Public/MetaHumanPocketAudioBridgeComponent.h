@@ -26,9 +26,9 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(
  * Project-side demo adapter that streams LocalMultimodalLLM float PCM directly into
  * Unreal 5.8's real-time MetaHuman audio-animation solver and publishes Live Link curves.
  */
-UCLASS(ClassGroup=(LocalLLMDemo), meta=(BlueprintSpawnableComponent,
+UCLASS(Blueprintable, ClassGroup=(LocalLLMDemo), meta=(BlueprintSpawnableComponent,
     DisplayName="Local LLM MetaHuman Bridge"))
-class LOCALMULTIMODALLLMMETAHUMAN_API UMetaHumanPocketAudioBridgeComponent final : public UActorComponent
+class LOCALMULTIMODALLLMMETAHUMAN_API UMetaHumanPocketAudioBridgeComponent : public UActorComponent
 {
     GENERATED_BODY()
 
@@ -37,6 +37,16 @@ public:
 
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+    /** Attaches a bridge and sets both IDs before BeginPlay. Pass a subclass to use its authored defaults.
+     * With the base class, keep the actor's body animation and project TTS configuration.
+     * Returns null if the owner already has a bridge or if either ID is empty.
+     */
+    UFUNCTION(BlueprintCallable, Category="Local LLM Demo|MetaHuman",
+        meta=(DisplayName="Add Runtime MetaHuman Bridge"))
+    static UMetaHumanPocketAudioBridgeComponent* AddRuntimeMetaHumanBridge(AActor* Owner,
+        FName LiveLinkSubjectName, FName CharacterId,
+        TSubclassOf<UMetaHumanPocketAudioBridgeComponent> BridgeClass = nullptr);
 
     /** Component to observe. When empty, the first TTS component on the owner is used or created. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Local LLM Demo|MetaHuman")

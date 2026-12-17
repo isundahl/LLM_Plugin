@@ -2,7 +2,7 @@
 
 Copyright 2026 Ian Sundahl, Volley Studios.
 
-This optional Unreal Engine 5.8 Win64 plug-in streams the PCM produced by
+This optional Unreal Engine Win64 plug-in streams the PCM produced by
 `LocalMultimodalLLM` text to speech into Epic's real-time MetaHuman Audio Live
 Link solver. It keeps the Blueprint component name used by the walkthrough:
 **Local LLM MetaHuman Bridge** (`MetaHumanPocketAudioBridgeComponent`). Despite
@@ -14,7 +14,7 @@ contains no MetaHuman characters, animations, maps, models, or voice weights.
 
 ## Requirements
 
-- Unreal Engine 5.8 on Win64;
+- Unreal Engine 5.8 or 5.9 on Win64, with a matching build of both plug-ins;
 - the `LocalMultimodalLLM` plug-in (Starter Core is the easiest base);
 - Epic's **Live Link**, **MetaHuman Live Link**, and **MetaHuman Core Tech**
   engine plug-ins;
@@ -49,6 +49,21 @@ ARKit and Live Link branches visible in older templates and walkthroughs. Use
 the existing route that feeds the Face animation; do not recreate the obsolete
 branch. A successful bridge startup names the registered subject in
 `LogMetaHumanPocketBridge`.
+
+## Spawned MetaHumans
+
+A bridge already on the spawned actor Blueprint works the same way as a placed
+one. To attach the bridge after spawning, call **Add Runtime MetaHuman Bridge**
+with the actor, its unique Live Link subject name, and the stable ID from its
+Character Sheet. Set the actor's Face setup to consume that same subject. The
+node assigns both IDs before registration, even if the actor has already
+begun play. It returns the component; **Is Bridge Ready** reports whether the
+Live Link source initialized.
+
+Leave **Bridge Class** empty to preserve the actor's body animation and project
+TTS settings. To use different bridge defaults, create a Blueprint subclass
+of **Local LLM MetaHuman Bridge** and pass it as the Bridge Class. Don't add a
+second bridge if the actor class already has one.
 
 ## Optional body idle helper
 

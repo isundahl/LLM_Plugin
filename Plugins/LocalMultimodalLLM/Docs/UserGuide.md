@@ -731,7 +731,12 @@ On v0.5, Normal also reports each **applied** group floor decision (NPC, Player,
 End), responder, optional silence backup, entry into the Player wait, accepted
 group player transcripts, confirmed heard segments, and requested-plan player
 eligibility (shared hearing, membership, detecting NPCs and next-turn offer).
-**Maximum Turns is a ceiling**, not a promise that every turn will be spoken.
+**Maximum Turns** is a budget, not a promise that every turn will be spoken.
+Automatic nearby conversations allow seven turns total, shared among speakers.
+The model can end the exchange earlier. Manually started groups use their own
+**Maximum Turns** input (six by default).
+In directed mode a final spoken question can allow one extra closing reply
+for budgets of 2–11, never more than 12 turns. Player input resets the budget.
 Full Debug adds conditional lookahead decisions, generation/receipt request IDs,
 backup hold/release/retirement. Private
 draft text and character-sheet prompts are not dumped. A handoff-state snapshot

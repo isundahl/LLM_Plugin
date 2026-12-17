@@ -10,6 +10,8 @@
 #include "LocalLLMConversationRouterComponent.h"
 #include "LocalLLMTextToSpeechComponent.h"
 #include "Engine/World.h"
+#include "Engine/GameInstance.h"
+#include "LocalLLMSubsystem.h"
 #include "GameFramework/Actor.h"
 #include "Components/SceneComponent.h"
 #include "Components/BoxComponent.h"
@@ -441,8 +443,40 @@ bool FLocalLLMGroupMembershipTest::RunTest(const FString&)
     FLocalLLMEvent Receipt;Receipt.Type=ELocalLLMEventType::DialoguePresentationUpdated;
     Receipt.RequestId=Router->GroupReceiptRequestId;Receipt.Presentation.GenerationRequestId=Router->GroupGenerationRequestId;
     Receipt.Presentation.Status=ELocalLLMDialoguePresentationStatus::Completed;
+    Receipt.Presentation.PresentedText=TEXT("Another trip? Let's leave it there until morning.");
+    Receipt.Presentation.GeneratedText=Receipt.Presentation.PresentedText+TEXT(" Coming?");
     Router->HandleSubsystemEvent(Receipt);
     TestTrue(TEXT("Actual final turn-cap receipt idles rather than dissolves the group"),G.bActive && G.bExchangeIdle);
+    auto* Instance=NewObject<UGameInstance>();
+    auto* Subsystem=NewObject<ULocalLLMSubsystem>(Instance);
+    Router->Subsystem=Subsystem;Router->GroupContextRevision=Subsystem->GetDialogueContextRevision();
+    Router->GroupTopic=TEXT("Travel");Router->bPreparePlayerSilenceBackup=true;
+    auto FinishAtLimit=[&](int32 Limit)
+    {
+        G.bExchangeIdle=false;G.CompletedTurns=Limit-1;G.MaximumTurns=Limit;
+        G.CurrentSpeakerId=TEXT("Taro");
+        Router->AppendSceneLine(TEXT("Taro"),TEXT("Which road is safe?"));
+        Receipt.Presentation.GeneratedText=Receipt.Presentation.PresentedText=TEXT("\"Which road is safe?!\"  ");
+        Receipt.RequestId=Router->GroupReceiptRequestId=FGuid::NewGuid();
+        Receipt.Presentation.GenerationRequestId=Router->GroupGenerationRequestId=FGuid::NewGuid();
+        Router->HandleSubsystemEvent(Receipt);
+    };
+    FinishAtLimit(1);
+    TestTrue(TEXT("A greeting stays a single turn"),G.bExchangeIdle && G.MaximumTurns==1);
+    FinishAtLimit(12);
+    TestTrue(TEXT("Absolute cap holds even for questions"),G.bExchangeIdle && G.MaximumTurns==12);
+    FinishAtLimit(4);
+    TestTrue(TEXT("A heard final question opens a single routed closing decision"),G.bActive && !G.bExchangeIdle &&
+        G.bCoordinatingScene && G.MaximumTurns==5 && G.CompletedTurns==4 && !Router->PendingSceneSnapshot.bAllowPlayerSilenceBackup);
+    TestTrue(TEXT("Real player input preempts the closing decision"),Router->SubmitScenePlayerText(TEXT("I'll take the bridge.")));
+    Router->HandleSubsystemEvent(Receipt);
+    TestTrue(TEXT("New burst has the original budget and ignores a stale receipt"),G.CompletedTurns==0 && G.MaximumTurns==4);
+    Router->PauseDirectedGroupForPlayer();
+    FinishAtLimit(4);
+    TestEqual(TEXT("New burst may close independently"),G.MaximumTurns,5);
+    Router->ScenePlanRequestId.Invalidate();G.bCoordinatingScene=false;
+    FinishAtLimit(5);
+    TestTrue(TEXT("Even another question cannot chain extensions"),G.bExchangeIdle && G.CompletedTurns==5 && G.MaximumTurns==5);
     Manager->SetActorLocation(FVector(10000,0,0));
     Router->TickComponent(.1f,LEVELTICK_All,nullptr);
     TestFalse(TEXT("Actually leaving the shared hearing area ends retained membership"),G.bActive);

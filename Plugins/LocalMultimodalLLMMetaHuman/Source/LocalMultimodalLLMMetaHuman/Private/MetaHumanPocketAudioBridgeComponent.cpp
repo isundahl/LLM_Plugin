@@ -16,6 +16,7 @@
 #include "ILiveLinkClient.h"
 #include "Containers/Queue.h"
 #include "Engine/World.h"
+#include "GameFramework/Actor.h"
 #include "TimerManager.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMetaHumanPocketBridge, Log, All);
@@ -124,6 +125,37 @@ UMetaHumanPocketAudioBridgeComponent::UMetaHumanPocketAudioBridgeComponent()
     TextToSpeechConfig.VoiceId = TEXT("pocket-caro-davy");
     TextToSpeechConfig.ChunkMilliseconds = 20;
     TextToSpeechConfig.QualitySteps = 2;
+}
+
+UMetaHumanPocketAudioBridgeComponent* UMetaHumanPocketAudioBridgeComponent::AddRuntimeMetaHumanBridge(
+    AActor* Owner, FName LiveLinkSubjectName, FName CharacterId,
+    TSubclassOf<UMetaHumanPocketAudioBridgeComponent> BridgeClass)
+{
+    if (!IsValid(Owner) || Owner->IsActorBeingDestroyed() || LiveLinkSubjectName.IsNone() ||
+        CharacterId.IsNone() || Owner->FindComponentByClass<UMetaHumanPocketAudioBridgeComponent>())
+    {
+        return nullptr;
+    }
+
+    UClass* BaseClass = StaticClass();
+    UClass* Class = BridgeClass ? BridgeClass.Get() : BaseClass;
+    if (Class->HasAnyClassFlags(CLASS_Abstract)) return nullptr;
+
+    // A runtime owner may have already begun play. Set names and defaults before
+    // FinishAddComponent registers the component and dispatches BeginPlay.
+    auto* Bridge = Cast<UMetaHumanPocketAudioBridgeComponent>(
+        Owner->AddComponentByClass(Class, true, FTransform::Identity, true));
+    if (!Bridge) return nullptr;
+    Bridge->LiveLinkSubjectName = LiveLinkSubjectName;
+    Bridge->CharacterId = CharacterId;
+    if (Class == BaseClass)
+    {
+        Bridge->bConfigureBundledBodyIdle = false;
+        Bridge->bApplyTextToSpeechConfig = false;
+        Bridge->bInitializeTextToSpeechOnBeginPlay = false;
+    }
+    Owner->FinishAddComponent(Bridge, true, FTransform::Identity);
+    return Bridge;
 }
 
 void UMetaHumanPocketAudioBridgeComponent::BeginPlay()
@@ -334,7 +366,7 @@ bool UMetaHumanPocketAudioBridgeComponent::InitializeMetaHumanAudioBridge()
     }
 
     UMetaHumanAudioBaseLiveLinkSubjectSettings* Settings =
-        NewObject<UMetaHumanAudioBaseLiveLinkSubjectSettings>(GetTransientPackage());
+        NewObject<UMetaHumanAudioBaseLiveLinkSubjectSettings>();
     Settings->Lookahead = FMath::Clamp(SolverLookaheadMilliseconds, 80, 240);
     Settings->Setup();
     const FLiveLinkSubjectKey SubjectKey = LiveLinkSource->RequestSubjectCreation(

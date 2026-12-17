@@ -109,7 +109,7 @@ bool FLocalLLMTextToSpeechMockProviderTest::RunTest(const FString&)
         FString(TEXT("npc_voice")));
 
     ULocalLLMTextToSpeechComponent* VoiceComponent =
-        NewObject<ULocalLLMTextToSpeechComponent>(GetTransientPackage());
+        NewObject<ULocalLLMTextToSpeechComponent>();
     VoiceComponent->Config.Provider = TEXT("pocket-tts");
     const TArray<FString> BundledVoiceIds = VoiceComponent->GetConfiguredVoiceIds();
     TestEqual(TEXT("Pocket exposes four bundled voices without manual catalog entries"),

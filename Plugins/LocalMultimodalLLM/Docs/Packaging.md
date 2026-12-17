@@ -7,6 +7,22 @@ its archive and removes its own temporary stage by default; pass `-KeepStaging`
 only when that tree is needed for a clean compile gate. Published archives and
 checksums are retained, not silently overwritten or pruned.
 
+## Engine versions
+
+The source baseline is UE 5.8. Use one clean output folder per engine
+version. For example, from the project root:
+
+```powershell
+.\Plugins\LocalMultimodalLLM\Scripts\PreparePluginRelease.ps1 -Profile Core -EngineVersion 5.9 -OutputPath .\Saved\UE59\Plugins\LocalMultimodalLLM
+.\Plugins\LocalMultimodalLLMMetaHuman\Scripts\PackageMetaHumanBridge.ps1 -EngineVersion 5.9 -OutputDirectory .\Saved\UE59\Companion
+```
+
+The second step is optional. Both commands target the staged copy, not the
+checkout. For UE 5.8 use `-EngineVersion 5.8` instead. Core needs the
+matching model pack. Use the target engine to rebuild Editor and Shipping;
+do not move generated Unreal DLLs between engines. Keep the original demo
+and its assets on 5.8 to preserve backward compatibility.
+
 ## Fab marketplace archive
 
 Fab's marketplace package has two additional structural rules beyond the
@@ -193,8 +209,8 @@ Starter artifact with:
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File `
   .\Plugins\LocalMultimodalLLM\Scripts\AssembleFabStarterCore.ps1 `
-  -OutputDirectory .\Saved\Releases\Fab-0.3.0-beta `
-  -ProjectRoot . -VersionLabel 0.3.0-beta-UE5.8
+  -OutputDirectory .\Saved\Releases\Fab-UE5.9 `
+  -ProjectRoot . -EngineVersion 5.9
 ```
 
 The assembler creates one canonical ZIP whose only top-level directory is
@@ -203,9 +219,8 @@ Gemma, Parakeet, Pocket, voice, and license assets into it, validates the full
 payload, generates asset and archive checksums, and writes Fab submission
 notes. CUDA remains a separate optional accelerator.
 
-The resulting ZIP is larger than GitHub's single-release-asset limit. Host it
-on stable external storage, give Fab a direct reviewer-accessible download
-link, and test that link while signed out before submission.
+Upload the matching engine ZIP directly in Fab. The archive name defaults
+to the plug-in version plus the selected engine minor version.
 
 EARS and Expresso references are CC BY-NC 4.0 and are forbidden from a normal
 commercial release profile. They may remain only in excluded local benchmark

@@ -203,8 +203,10 @@ void ULocalLLMConversationRouterComponent::ApplyAmbientEncounter(const FEncounte
         FVector::DistSquared(A->GetOwner()->GetActorLocation(),AmbientFirstLocation)<=FMath::Square(35.0) &&
         FVector::DistSquared(B->GetOwner()->GetActorLocation(),AmbientSecondLocation)<=FMath::Square(35.0))
     {
+        // A safety budget, not a target: the model can choose End after the opener.
+        constexpr int32 AmbientTurnBudget = 7;
         if(StartGroupConversationInternal({Pair.Key,Pair.Value},
-            TEXT("Start a brief, natural conversation about something relevant to both of you here. Speak from your own knowledge."),4,true))
+            TEXT("Start a brief, natural conversation about something relevant to both of you here. Speak from your own knowledge."),AmbientTurnBudget,true))
             Result=TEXT("talk");
     }
     RecentAmbientEncounters.RemoveAll([&](const auto& Recent){return Recent.Pair==Pair || Now-Recent.At>300.0;});

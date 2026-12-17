@@ -4,7 +4,10 @@ param(
 
     [Parameter()]
     [ValidateSet("Core", "Full", "Fab")]
-    [string]$Profile = "Full"
+    [string]$Profile = "Full",
+
+    [ValidateSet("5.8", "5.9")]
+    [string]$EngineVersion
 )
 
 $ErrorActionPreference = "Stop"
@@ -74,8 +77,10 @@ if (Test-Path -LiteralPath $descriptorPath -PathType Leaf) {
     }
     try {
         $descriptor = $descriptorText | ConvertFrom-Json
-        if ($descriptor.EngineVersion -ne "5.8") {
-            $errors.Add("EngineVersion must use Fab's base engine value 5.8 (not the installed patch version)")
+        if ($descriptor.EngineVersion -notin @("5.8.0", "5.9.0")) {
+            $errors.Add("EngineVersion must be 5.8.0 or 5.9.0 (not the installed patch version)")
+        } elseif ($EngineVersion -and $descriptor.EngineVersion -ne "$EngineVersion.0") {
+            $errors.Add("Expected UE $EngineVersion but the descriptor targets $($descriptor.EngineVersion)")
         }
         foreach ($module in @($descriptor.Modules)) {
             if (-not $module.PlatformAllowList -or "Win64" -notin @($module.PlatformAllowList)) {
@@ -145,6 +150,13 @@ foreach ($requiredDoc in @(
 }
 if ($Profile -ne "Fab") { Require-File "Docs/Privacy.md" }
 Require-File "Examples/AIIntegration/integration.recipe.json"
+$recipePath = Join-Path $plugin "Examples/AIIntegration/integration.recipe.json"
+if ($descriptor -and (Test-Path -LiteralPath $recipePath -PathType Leaf)) {
+    $recipe = Get-Content -LiteralPath $recipePath -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ("$($recipe.compatibility.unrealEngine).0" -ne $descriptor.EngineVersion) {
+        $errors.Add("Integration recipe and plug-in descriptor target different engine versions")
+    }
+}
 
 $restrictedVoiceFiles = Get-ChildItem -LiteralPath $plugin -File -Recurse -Force |
     Where-Object {

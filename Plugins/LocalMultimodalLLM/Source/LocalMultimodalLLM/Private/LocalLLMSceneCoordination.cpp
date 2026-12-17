@@ -60,7 +60,7 @@ FLocalLLMSceneRequest ULocalLLMConversationRouterComponent::BuildSceneRequest() 
 {
     FLocalLLMSceneRequest R; R.ConversationId=GroupConversation.ConversationId; R.Revision=SceneRevision;
     R.Topic=GroupTopic; R.Delivered=SceneDelivered; R.MaximumAudibleReactions=FMath::Clamp(MaximumAudibleSceneReactions,0,2);
-    R.bAllowPlayerSilenceBackup=bPreparePlayerSilenceBackup;
+    R.bAllowPlayerSilenceBackup=bPreparePlayerSilenceBackup && !GroupLimitBeforeClosure;
     FVector PlayerLocation,PlayerForward;
     const auto* Controller=GetWorld()?GetWorld()->GetFirstPlayerController():nullptr;
     const bool bHasPlayerView=(IsValid(AttentionSourceActor) || (Controller && Controller->IsLocalController())) &&
@@ -124,7 +124,7 @@ void ULocalLLMConversationRouterComponent::RequestScenePlan()
     if(!GroupConversation.bActive || !Subsystem.IsValid() || ScenePlanRequestId.IsValid()) return;
     DiscardScenePlayerBackup();
     bGroupNextTurnPending=false;
-    AdmitNearbySceneNpc(); // A new roster is only visible on the next planning boundary.
+    if(!GroupLimitBeforeClosure) AdmitNearbySceneNpc(); // Keep the same audience for a closing reply.
     GroupGenerationRequestId.Invalidate(); GroupReceiptRequestId.Invalidate();
     GroupConversation.CurrentSpeakerId=NAME_None;
     PendingSceneSnapshot=BuildSceneRequest(); FString Failure;
@@ -263,6 +263,7 @@ void ULocalLLMConversationRouterComponent::ContinueScenePlan()
             Subsystem->RecordSharedDialogue(FGuid::NewGuid(),TEXT("Player"),ScenePlayerText,Listeners,true); ScenePlayerText.Reset();
         }
         if(Plan.Floor==ELocalLLMSceneFloor::End) IdleGroupExchange(TEXT("Model ended autonomous exchange"));
+        else if(GroupLimitBeforeClosure) IdleGroupExchange(TEXT("Closing question left for Player"));
         else
         {
             bWaitingForScenePlayer=true; GroupConversation.bWaitingForPlayer=true;
@@ -322,6 +323,11 @@ bool ULocalLLMConversationRouterComponent::SubmitScenePlayerText(const FString& 
     GroupConversation.bExchangeIdle=false;GroupConversation.StopReason.Reset();
     // Every actual player contribution grants a new bounded autonomous reply
     // burst. An old NPC turn ceiling must not terminate a new player question.
+    if(GroupLimitBeforeClosure)
+    {
+        GroupConversation.MaximumTurns=GroupLimitBeforeClosure;
+        GroupLimitBeforeClosure=0;
+    }
     GroupConversation.CompletedTurns=0;GroupTurnStartedAt=FPlatformTime::Seconds();
     bSceneInputPending=false; SceneInputRequestId.Invalidate();
     bResumeSceneAfterRejectedCapture=false; bSceneCaptureRejected=false;

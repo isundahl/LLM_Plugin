@@ -101,6 +101,7 @@ bool ULocalLLMConversationRouterComponent::StartGroupConversationInternal(const 
     }
     GroupConversation.ConversationId = FGuid::NewGuid();
     GroupConversation.MaximumTurns = MaximumTurns;
+    GroupLimitBeforeClosure = 0;
     GroupConversation.bActive = true;
     CancelAmbientEncounter();
     // Explicit scenes also consume an encounter, so stopping one doesn't
@@ -167,7 +168,7 @@ void ULocalLLMConversationRouterComponent::PrepareGroupSpeaker(const FName Speak
     if(bDirectedGroup)
     {
         auto Scene=BuildSceneRequest();
-        Direction+=LocalLLMScenePlanner::SpokenContext(Scene,SpeakerId);
+        Direction+=LocalLLMScenePlanner::SpokenContext(Scene,SpeakerId,false,GroupLimitBeforeClosure!=0);
         if(ReplyAddressee.IsNone() && !bPlayerBackup)
             ReplyAddressee=LocalLLMScenePlanner::KnownNpcReplyAddressee(Scene,SpeakerId);
     }
@@ -175,6 +176,8 @@ void ULocalLLMConversationRouterComponent::PrepareGroupSpeaker(const FName Speak
         for(FName Id:GroupConversation.CharacterIds) if(Id!=SpeakerId) ReplyAddressee=Id;
     if(Speaker->CharacterSheet && Speaker->CharacterSheet->Character.bUseAuthoritativeWorldGrounding)
         Direction+=LocalLLMGrounding::ContinuationRule();
+    if(GroupLimitBeforeClosure)
+        Direction+=TEXT("\nAnswer the last speaker's question in character in one brief statement. If unsure, say so. Leave it there without a new question or task.");
     if(bPlayerBackup) Direction+=TEXT("\nThis is a PRIVATE backup for use ONLY if Player remains silent after their response window. "
         "Player has NOT answered. Offer a brief clarification, gentle follow-up, or natural continuation in your own voice. "
         "Do not answer for Player, assume agreement/consent, invent their response, or script anyone else's words. "

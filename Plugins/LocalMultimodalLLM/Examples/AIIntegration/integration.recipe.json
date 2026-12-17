@@ -5,6 +5,7 @@
   "repository": "https://github.com/isundahl/LLM_Plugin",
   "compatibility": {
     "unrealEngine": "5.8",
+    "supportedUnrealEngineVersions": ["5.8", "5.9"],
     "platform": "Win64",
     "networkRequiredAtRuntime": false,
     "pythonRequiredAtRuntime": false
